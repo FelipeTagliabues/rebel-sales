@@ -14,6 +14,11 @@ class HomeScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: const [
           _Shortcut(
+            icon: Icons.add_shopping_cart,
+            label: 'Novo pedido',
+            route: Routes.newOrder,
+          ),
+          _Shortcut(
             icon: Icons.inventory_2_outlined,
             label: 'Catálogo',
             route: Routes.catalog,
