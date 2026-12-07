@@ -5,11 +5,13 @@ import 'package:uuid/uuid.dart';
 
 import 'tables.dart';
 
-export 'tables.dart' show OutboxOperation;
+export 'tables.dart' show OrderStatus, OutboxOperation, SaleUnit;
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Categories, Products, Clients, Outbox, Counters])
+@DriftDatabase(
+  tables: [Categories, Products, Clients, Orders, OrderItems, Outbox, Counters],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -24,11 +26,19 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
 
+  /// Mudou o esquema? Suba o número, escreva a migração e rode
+  /// `drift_dev schema dump` e `schema generate` (ver CLAUDE.md).
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        await migrator.createTable(orders);
+        await migrator.createTable(orderItems);
+      }
+    },
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),
   );
 }
