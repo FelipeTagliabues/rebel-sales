@@ -19,6 +19,11 @@ class HomeScreen extends StatelessWidget {
             route: Routes.newOrder,
           ),
           _Shortcut(
+            icon: Icons.receipt_long_outlined,
+            label: 'Pedidos',
+            route: Routes.orders,
+          ),
+          _Shortcut(
             icon: Icons.inventory_2_outlined,
             label: 'Catálogo',
             route: Routes.catalog,

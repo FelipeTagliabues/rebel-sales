@@ -11,6 +11,10 @@ void main() {
     await tapAndSettle(tester, find.text('Catálogo'));
 
     expect(find.text('Bebidas'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Água mineral 500 ml')).dy,
+      lessThan(tester.getTopLeft(find.text('Néctar de laranja 200 ml')).dy),
+    );
     expect(find.text('Água mineral 500 ml'), findsOneWidget);
     expect(
       find.textContaining('R\$ 1,49 un. · R\$ 17,88 fardo com 12'),

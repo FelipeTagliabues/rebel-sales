@@ -151,7 +151,8 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
           content: Text('Pedido ${formatOrderNumber(order.number)} gravado.'),
         ),
       );
-      context.pop();
+      // Pedido novo abre o detalhe; edição volta para ele.
+      id == null ? context.go(Routes.order(order.id)) : context.pop();
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -297,10 +298,16 @@ class _TotalBar extends StatelessWidget {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
+          // Com fonte grande, o botão desce em vez de espremer o total.
+          child: SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -311,9 +318,9 @@ class _TotalBar extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-              FilledButton(onPressed: onPressed, child: Text(action)),
-            ],
+                FilledButton(onPressed: onPressed, child: Text(action)),
+              ],
+            ),
           ),
         ),
       ),
