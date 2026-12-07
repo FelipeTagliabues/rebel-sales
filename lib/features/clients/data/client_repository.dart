@@ -5,6 +5,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/database/local_writes.dart';
 import '../../../core/database/tables.dart' show utcNow;
+import '../../../core/format.dart';
 import '../domain/client_input.dart';
 
 /// Toda gravação de cliente vai ao banco e à `outbox` na mesma transação.
@@ -15,10 +16,11 @@ class ClientRepository {
 
   /// Clientes não excluídos, em ordem de estabelecimento.
   Stream<List<Client>> watchAll() {
-    final query = _db.select(_db.clients)
-      ..where((c) => c.deletedAt.isNull())
-      ..orderBy([(c) => OrderingTerm.asc(c.businessName.lower())]);
-    return query.watch();
+    final query = _db.select(_db.clients)..where((c) => c.deletedAt.isNull());
+    return query.watch().map(
+      (clients) =>
+          clients..sort((a, b) => compareNames(a.businessName, b.businessName)),
+    );
   }
 
   Future<Client?> find(String id) {
