@@ -9,4 +9,5 @@ Uma linha por decisão importante, da mais antiga para a mais recente.
 | 07/12/2026 | Protocolo do cliente no formato `C-0001` (4 dígitos, cresce depois de 9999), com contador em tabela só do aparelho | Curto de ler e ditar; funciona offline |
 | 07/12/2026 | `image_path` aceita tanto asset do app quanto arquivo baixado | No M1 as fotos vêm no app; a partir do M3, do servidor |
 | 07/12/2026 | Quantidade é inteira por ora | Não há venda fracionada prevista |
-| 07/12/2026 | Smart App Control desativado no computador de desenvolvimento; reativar depois do M1 | Ajuste temporário do ambiente durante o M1 |
+| 07/12/2026 | Smart App Control desativado no computador de desenvolvimento; reativar depois do M1 e testar | Bloqueava o `impellerc.exe` no build do Flutter; ao reativar, testar o build |
+| 07/12/2026 | Identificador do app: `br.com.felipetagliabues.vendas` em todas as plataformas | Trocar depois de haver dados no aparelho criaria outro app, sem esses dados |
