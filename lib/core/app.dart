@@ -12,6 +12,9 @@ class RebelSalesApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Rebel Sales',
       theme: buildTheme(),
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(routerProvider),
     );
   }
