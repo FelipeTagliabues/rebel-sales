@@ -4,3 +4,9 @@ Uma linha por decisão importante, da mais antiga para a mais recente.
 
 | Data | Decisão | Motivo |
 | --- | --- | --- |
+| 07/12/2026 | `seller_id` é opcional no aparelho e será preenchido no M3, antes do primeiro envio | O login só chega no M3 |
+| 07/12/2026 | A `outbox` entra já no M1 | Clientes cadastrados antes da sincronização não podem ficar de fora do primeiro envio |
+| 07/12/2026 | Protocolo do cliente no formato `C-0001` (4 dígitos, cresce depois de 9999), com contador em tabela só do aparelho | Curto de ler e ditar; funciona offline |
+| 07/12/2026 | `image_path` aceita tanto asset do app quanto arquivo baixado | No M1 as fotos vêm no app; a partir do M3, do servidor |
+| 07/12/2026 | Quantidade é inteira por ora | Não há venda fracionada prevista |
+| 07/12/2026 | Smart App Control desativado no computador de desenvolvimento; reativar depois do M1 | Ajuste temporário do ambiente durante o M1 |
