@@ -20,8 +20,8 @@ extension LocalWrites on AppDatabase {
 
   /// Coloca o registro na fila de envio.
   ///
-  /// Há uma linha por registro: gravar de novo atualiza os dados sem mudar a
-  /// posição, para o cliente continuar subindo antes do pedido dele.
+  /// Há uma linha por registro: gravar de novo atualiza os dados no lugar.
+  /// O envio (M3) ordena por tipo: clientes, pedidos e depois itens.
   Future<void> enqueue(
     String entity,
     String recordId,
