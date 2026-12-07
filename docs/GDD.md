@@ -1,6 +1,6 @@
 # GDD — App de Vendas Offline-First (Flutter)
 
-Atualizado em 02/12/2026
+Atualizado em 07/12/2026
 
 ## 1. Visão geral
 
@@ -205,6 +205,9 @@ Seis tabelas guardam o negócio; os identificadores nascem no aparelho para que 
 
 - `outbox`: fila do que ainda precisa subir (tabela, id do registro, operação, dados, tentativas, último erro).
 - `sync_state`: último `updated_at` baixado de cada tabela.
+- `counters`: último número usado no protocolo do cliente (formato `C-0001`).
+
+No aparelho, `seller_id` fica vazio até o login (M3) e é preenchido antes do primeiro envio. `image_path` aceita um asset do app ou um arquivo baixado.
 
 O fardo é definido no produto (`units_per_pack`). Quantidade fracionada (por exemplo, 2,5 kg) não está prevista; se existir, `quantity` passa de inteiro para decimal.
 
