@@ -43,7 +43,7 @@ test/           espelha lib/; foco em cálculo de pedido e sincronização
 
 - **Dinheiro:** inteiro em centavos (`*_cents`). Nunca `double`.
 - **IDs:** UUID v4 gerado no aparelho.
-- **Exclusão lógica:** toda tabela tem `created_at`, `updated_at` e `deleted_at`. Não apagar linha de negócio; consultas ignoram as que têm `deleted_at`.
+- **Exclusão lógica:** toda tabela de negócio tem `created_at`, `updated_at` e `deleted_at`. Não apagar linha de negócio; consultas ignoram as que têm `deleted_at`.
 - **Gravação do vendedor:** primeiro no SQLite, com a linha da `outbox` na mesma transação. Envio por upsert pelo UUID; reenviar nunca duplica.
 - **Rede:** qualquer falha de requisição é tratada como offline, com nova tentativa depois.
 - **Dono do pedido:** antes do envio, só o vendedor edita; depois, só a administradora, com internet.
