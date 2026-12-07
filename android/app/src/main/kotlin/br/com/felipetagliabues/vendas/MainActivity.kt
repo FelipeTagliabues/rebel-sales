@@ -1,4 +1,4 @@
-package com.example.rebel_sales
+package br.com.felipetagliabues.vendas
 
 import io.flutter.embedding.android.FlutterActivity
 
