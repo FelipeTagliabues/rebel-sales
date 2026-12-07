@@ -1,0 +1,13 @@
+import 'package:material_ui/material_ui.dart';
+
+class CatalogScreen extends StatelessWidget {
+  const CatalogScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Catálogo')),
+      body: const Center(child: Text('Nenhum produto ainda.')),
+    );
+  }
+}
