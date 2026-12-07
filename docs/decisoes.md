@@ -11,3 +11,6 @@ Uma linha por decisão importante, da mais antiga para a mais recente.
 | 07/12/2026 | Quantidade é inteira por ora | Não há venda fracionada prevista |
 | 07/12/2026 | Smart App Control desativado no computador de desenvolvimento; reativar depois do M1 e testar | Bloqueava o `impellerc.exe` no build do Flutter; ao reativar, testar o build |
 | 07/12/2026 | Identificador do app: `br.com.felipetagliabues.vendas` em todas as plataformas | Trocar depois de haver dados no aparelho criaria outro app, sem esses dados |
+| 07/12/2026 | Datas gravadas em UTC, como texto ISO 8601 | Mantém os milissegundos para a sincronização comparar `updated_at` |
+| 07/12/2026 | `outbox` e `counters` não têm exclusão lógica nem `updated_at` | Só existem no aparelho; a linha da `outbox` sai quando o envio dá certo |
+| 07/12/2026 | `state` (UF) do cliente é opcional | A tela de cadastro do GDD (seção 4) não pede UF |

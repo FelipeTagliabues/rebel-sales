@@ -188,12 +188,12 @@ Seis tabelas guardam o negócio; os identificadores nascem no aparelho para que 
 
 - `id` é UUID v4 gerado no aparelho (não existe contador central offline).
 - Dinheiro em centavos, como inteiro.
-- Todas as tabelas têm `created_at`, `updated_at` e `deleted_at` (exclusão lógica, para a sincronização propagar remoções).
+- Todas as tabelas de negócio têm `created_at`, `updated_at` e `deleted_at` (exclusão lógica, para a sincronização propagar remoções).
 
 | Tabela | Campos principais |
 | --- | --- |
 | profiles | id (igual ao usuário do login), name, role (seller ou admin) |
-| clients | id, protocol (protocolo do cliente), seller_id, owner_name (nome completo do titular), business_name (nome do estabelecimento), street, number, neighborhood (opcional), city, state, phone, notes |
+| clients | id, protocol (protocolo do cliente), seller_id, owner_name (nome completo do titular), business_name (nome do estabelecimento), street, number, neighborhood (opcional), city, state (opcional), phone, notes |
 | categories | id, name, sort_order |
 | products | id, code (código no sistema de estoque), category_id, name, description, image_path, units_per_pack (unidades por fardo), unit_price_cents (o fardo vale units_per_pack vezes esse preço), active |
 | orders | id, seller_id (quem criou o pedido), client_id, number, status (confirmed ou cancelled), payment_method (opcional), notes, total_cents, ordered_at, revision (número da edição), last_edited_by |

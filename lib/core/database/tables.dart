@@ -1,0 +1,89 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+DateTime utcNow() => DateTime.now().toUtc();
+
+/// Colunas de toda tabela de negócio. Linha não é apagada: recebe `deletedAt`.
+mixin BusinessColumns on Table {
+  TextColumn get id => text().clientDefault(() => const Uuid().v4())();
+  DateTimeColumn get createdAt => dateTime().clientDefault(utcNow)();
+
+  /// Preenchido na criação; quem altera a linha precisa atualizar.
+  DateTimeColumn get updatedAt => dateTime().clientDefault(utcNow)();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('Category')
+class Categories extends Table with BusinessColumns {
+  TextColumn get name => text()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+class Products extends Table with BusinessColumns {
+  /// Código no sistema de estoque da empresa.
+  TextColumn get code => text()();
+  TextColumn get categoryId => text().references(Categories, #id)();
+  TextColumn get name => text()();
+  TextColumn get description => text().withDefault(const Constant(''))();
+
+  /// Asset do app (`assets/...`) ou arquivo baixado.
+  TextColumn get imagePath => text().nullable()();
+
+  IntColumn get unitsPerPack =>
+      // ignore: recursive_getters
+      integer().check(unitsPerPack.isBiggerThanValue(0))();
+  IntColumn get unitPriceCents =>
+      // ignore: recursive_getters
+      integer().check(unitPriceCents.isBiggerOrEqualValue(0))();
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
+}
+
+class Clients extends Table with BusinessColumns {
+  TextColumn get protocol => text()();
+
+  /// Vazio até o login (M3); preenchido antes do primeiro envio.
+  TextColumn get sellerId => text().nullable()();
+  TextColumn get ownerName => text()();
+  TextColumn get businessName => text()();
+  TextColumn get street => text()();
+  TextColumn get number => text()();
+  TextColumn get neighborhood => text().nullable()();
+  TextColumn get city => text()();
+  TextColumn get state => text().nullable()();
+  TextColumn get phone => text()();
+  TextColumn get notes => text().nullable()();
+}
+
+/// Exclusão também sobe como `upsert`, com `deleted_at` preenchido.
+enum OutboxOperation { upsert }
+
+/// Fila do que falta enviar. Só existe no aparelho; a linha sai no sucesso.
+@DataClassName('OutboxEntry')
+class Outbox extends Table {
+  /// Sequencial, para enviar na ordem em que foi gravado.
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Nome da tabela de origem (`clients`, ...).
+  TextColumn get entity => text()();
+  TextColumn get recordId => text()();
+  TextColumn get operation => textEnum<OutboxOperation>()();
+
+  /// Registro em JSON.
+  TextColumn get payload => text()();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().clientDefault(utcNow)();
+}
+
+/// Contadores locais, como o do protocolo do cliente.
+@DataClassName('Counter')
+class Counters extends Table {
+  TextColumn get name => text()();
+  IntColumn get value => integer()();
+
+  @override
+  Set<Column> get primaryKey => {name};
+}
