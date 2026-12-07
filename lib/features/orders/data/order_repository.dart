@@ -97,6 +97,9 @@ class OrderRepository {
     });
   }
 
+  Future<Order> find(String orderId) =>
+      (_db.select(_db.orders)..where((o) => o.id.equals(orderId))).getSingle();
+
   /// Itens do pedido, na ordem em que foram incluídos.
   Future<List<OrderItem>> items(String orderId) => _itemsQuery(orderId).get();
 

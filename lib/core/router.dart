@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 import '../features/catalog/ui/catalog_screen.dart';
 import '../features/clients/ui/client_form_screen.dart';
 import '../features/clients/ui/clients_screen.dart';
+import '../features/orders/ui/order_editor_screen.dart';
 import 'ui/home_screen.dart';
 
 abstract final class Routes {
   static const home = '/';
+  static const newOrder = '/pedidos/novo';
   static const catalog = '/catalogo';
   static const clients = '/clientes';
   static const newClient = '/clientes/novo';
@@ -22,6 +24,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const HomeScreen(),
         routes: [
           // Aninhadas na Início para o "voltar" do Android funcionar.
+          GoRoute(
+            path: 'pedidos/novo',
+            builder: (context, state) => const OrderEditorScreen(),
+          ),
           GoRoute(
             path: 'catalogo',
             builder: (context, state) => const CatalogScreen(),
