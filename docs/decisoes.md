@@ -16,3 +16,4 @@ Uma linha por decisão importante, da mais antiga para a mais recente.
 | 07/12/2026 | `state` (UF) do cliente é opcional | A tela de cadastro do GDD (seção 4) não pede UF |
 | 07/12/2026 | Fotos do catálogo fictício vêm do Pexels; a origem de cada uma está em `docs/fotos-catalogo.md` | Uso livre, até chegarem as fotos reais |
 | 07/12/2026 | A carga fictícia usa ids fixos, não passa pela `outbox` e precisa ser removida no M3, quando o catálogo vier do servidor | Não duplica ao rodar de novo nem se mistura com o catálogo real |
+| 07/12/2026 | Cada marco é feito inteiro de uma vez, com um commit por passo, parando antes só para decisão de modelo ou de regra | Ritmo pedido pelo autor |
