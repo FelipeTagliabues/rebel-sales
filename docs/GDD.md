@@ -207,7 +207,7 @@ Seis tabelas guardam o negócio; os identificadores nascem no aparelho para que 
 - `sync_state`: último `updated_at` baixado de cada tabela.
 - `counters`: último número usado no protocolo do cliente (formato `C-0001`).
 
-No aparelho, `seller_id` fica vazio até o login (M3) e é preenchido antes do primeiro envio. `image_path` aceita um asset do app ou um arquivo baixado.
+No aparelho, `seller_id` fica vazio até o login (M3) e é preenchido antes do primeiro envio. `image_path` aceita um asset do app ou um arquivo baixado. `number` é um inteiro por vendedor (mostrado como `#0001`), `list_price_cents` usa a mesma base de `price_cents` e `revision` começa em 0.
 
 O fardo é definido no produto (`units_per_pack`). Quantidade fracionada (por exemplo, 2,5 kg) não está prevista; se existir, `quantity` passa de inteiro para decimal.
 
