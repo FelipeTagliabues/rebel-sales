@@ -23,3 +23,4 @@ Uma linha por decisão importante, da mais antiga para a mais recente.
 | 07/12/2026 | Pedido cancelado não pode ser editado nem reativado | Evita um pedido voltar sem ninguém perceber |
 | 07/12/2026 | A `outbox` tem uma linha por registro; o envio (M3) deve ordenar por tipo: clientes, pedidos, itens | Um pedido editado pode apontar para um cliente criado depois dele |
 | 07/12/2026 | Antes do primeiro envio real (M3), apagar os dados de teste do aparelho | Clientes e pedidos de teste estão na `outbox` e subiriam ao servidor |
+| 07/12/2026 | Ideia de rotas de venda e de entrega documentada como projeto futuro, fora do MVP (GDD, seção 13) | Guardar a ideia sem ampliar o escopo antes do primeiro uso real |

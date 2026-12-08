@@ -362,7 +362,23 @@ O projeto avança por marcos pequenos, cada um numa conversa curta, com este doc
 Estes itens ficam fora do MVP, mas o modelo de dados já guarda o que eles vão precisar.
 
 - **Integração com o estoque:** mostrar a disponibilidade no catálogo e dar baixa ao confirmar o pedido. O código do produto é o elo com o sistema da empresa. Só depois do processo de validação.
-- **Rotas:** o endereço é guardado em campos separados (rua, número, cidade), o que permite agrupar pedidos por cidade e gerar a rota de entrega para a administradora.
+- **Rotas:** o endereço é guardado em campos separados (rua, número, cidade), o que permite agrupar pedidos por cidade e gerar a rota de entrega para a administradora. A ideia tem duas rotas, a de venda e a de entrega. Diferente do que diz a abertura desta seção, elas vão exigir dados que o modelo atual não guarda.
+  - **Rota de venda**
+    - A administradora cadastra rotas (por exemplo, "rota de segunda" e "rota de terça"), cada uma com uma lista de clientes.
+    - Ela designa cada rota a um vendedor e pode editá-la a qualquer momento: incluir, tirar e reordenar clientes.
+    - O vendedor vê no app a sua rota, ou rotas, e marca cada cliente conforme completa o pedido dele.
+    - Ao terminar, o vendedor conclui a rota. Com a rota consolidada, o app permite enviar os comprovantes dos pedidos.
+    - Cada pedido tem o seu próprio comprovante, porque a entrega exige que ele seja enviado.
+    - Cada rota tem também um consolidado: o resumo de todos os pedidos dela.
+  - **Rota de entrega**
+    - É montada pela administradora, no app dela.
+    - Ela pode modificar a rota e marcar o que saiu para entrega, o que foi entregue e o que não foi.
+  - **A definir antes de implementar**
+    - Se a rota de entrega parte dos pedidos feitos na rota de venda.
+    - Se o vendedor pode vender para um cliente fora da rota.
+    - O que fazer com o cliente da rota que não comprou (por exemplo, marcar como "visitado sem pedido").
+    - Se a entrega depende de um status do pedido (confirmado, entregue, não entregue). Hoje o pedido só pode estar confirmado ou cancelado.
+    - Como as rotas se combinam com o filtro por cidade e com a tela de Separação (seção 4).
 - **Dashboard de vendas:** por período, cidade, cliente, produto e vendedor.
 - **Vários vendedores,** cada um com a sua carteira de clientes.
 - **Modelo reaproveitável:** separar o que é do negócio (catálogo, campos do cliente) do que é genérico, para aplicar o app a outros negócios de venda por pedido.
