@@ -94,6 +94,18 @@ void main() {
     expect(await db.select(db.counters).get(), isEmpty);
   });
 
+  test('lista em ordem alfabética, mesmo com acento', () async {
+    for (final name in ['Zeca', 'Ótica', 'bar do João']) {
+      await repository.create(input(business: name));
+    }
+
+    final names = (await repository.watchAll().first).map(
+      (c) => c.businessName,
+    );
+
+    expect(names, ['bar do João', 'Ótica', 'Zeca']);
+  });
+
   test('busca ignora acentos e acha por protocolo', () async {
     await repository.create(input(business: 'Açougue São José'));
     await repository.create(input(business: 'Padaria'));

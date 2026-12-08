@@ -27,7 +27,9 @@ flutter run                          # celular com depuração USB
 flutter run -d windows               # interface da administradora
 flutter test
 flutter analyze
-dart run build_runner build          # código do Drift, depois de instalado
+dart run build_runner build          # código do Drift
+dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/      # a cada versão nova do esquema
+dart run drift_dev schema generate drift_schemas/ test/generated_migrations/             # para o teste de migração
 flutter build apk --release          # exige a keystore configurada
 ```
 

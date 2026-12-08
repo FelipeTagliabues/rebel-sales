@@ -87,3 +87,48 @@ class Counters extends Table {
   @override
   Set<Column> get primaryKey => {name};
 }
+
+enum OrderStatus { confirmed, cancelled }
+
+enum SaleUnit { pack, unit }
+
+class Orders extends Table with BusinessColumns {
+  /// Quem criou. Vazio até o login (M3), como no cliente.
+  TextColumn get sellerId => text().nullable()();
+  TextColumn get clientId => text().references(Clients, #id)();
+
+  /// Sequencial por vendedor, gerado no aparelho.
+  IntColumn get number => integer()();
+  TextColumn get status => textEnum<OrderStatus>()();
+  TextColumn get paymentMethod => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  IntColumn get totalCents => integer()();
+  DateTimeColumn get orderedAt => dateTime()();
+
+  /// Cresce a cada edição feita depois do envio.
+  IntColumn get revision => integer().withDefault(const Constant(0))();
+  TextColumn get lastEditedBy => text().nullable()();
+}
+
+/// Copia nome, código e preços do momento da venda.
+class OrderItems extends Table with BusinessColumns {
+  TextColumn get orderId => text().references(Orders, #id)();
+  TextColumn get productId => text().references(Products, #id)();
+  TextColumn get productCode => text()();
+  TextColumn get productName => text()();
+  TextColumn get saleUnit => textEnum<SaleUnit>()();
+  IntColumn get quantity =>
+      // ignore: recursive_getters
+      integer().check(quantity.isBiggerThanValue(0))();
+  IntColumn get unitsPerPack =>
+      // ignore: recursive_getters
+      integer().check(unitsPerPack.isBiggerThanValue(0))();
+
+  /// Preço de tabela por [saleUnit] (do fardo ou da unidade).
+  IntColumn get listPriceCents => integer()();
+
+  /// Preço praticado por [saleUnit].
+  IntColumn get priceCents =>
+      // ignore: recursive_getters
+      integer().check(priceCents.isBiggerOrEqualValue(0))();
+}

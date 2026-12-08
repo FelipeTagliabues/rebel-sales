@@ -1,0 +1,231 @@
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/database/database_provider.dart';
+import '../../../core/database/local_writes.dart';
+import '../../../core/database/tables.dart' show utcNow;
+import '../domain/order_draft.dart';
+import '../domain/order_summary.dart';
+
+/// O vendedor tentou alterar um pedido cancelado ou já enviado.
+class OrderLockedException implements Exception {
+  @override
+  String toString() => 'Este pedido não pode mais ser alterado no aparelho.';
+}
+
+/// Pedido, itens e `outbox` são sempre gravados na mesma transação.
+class OrderRepository {
+  OrderRepository(this._db);
+
+  final AppDatabase _db;
+
+  Future<Order> create(OrderDraft draft) {
+    _check(draft);
+    return _db.transaction(() async {
+      final order = await _db
+          .into(_db.orders)
+          .insertReturning(
+            OrdersCompanion.insert(
+              clientId: draft.clientId,
+              number: await _db.nextCounter('order_number'),
+              status: OrderStatus.confirmed,
+              paymentMethod: Value(_optional(draft.paymentMethod)),
+              notes: Value(_optional(draft.notes)),
+              totalCents: orderTotalCents(draft.lines),
+              orderedAt: utcNow(),
+            ),
+          );
+      await _db.enqueue('orders', order.id, order);
+      for (final line in draft.lines) {
+        await _insertItem(order.id, line);
+      }
+      return order;
+    });
+  }
+
+  Future<Order> update(String orderId, OrderDraft draft) {
+    _check(draft);
+    return _db.transaction(() async {
+      await _ensureCanChange(orderId);
+      final order = await _writeOrder(
+        orderId,
+        OrdersCompanion(
+          clientId: Value(draft.clientId),
+          paymentMethod: Value(_optional(draft.paymentMethod)),
+          notes: Value(_optional(draft.notes)),
+          totalCents: Value(orderTotalCents(draft.lines)),
+        ),
+      );
+
+      final kept = draft.lines.map((line) => line.id).nonNulls.toSet();
+      for (final item in await items(orderId)) {
+        if (!kept.contains(item.id)) {
+          await _writeItem(
+            item.id,
+            OrderItemsCompanion(deletedAt: Value(utcNow())),
+          );
+        }
+      }
+      for (final line in draft.lines) {
+        final id = line.id;
+        if (id == null) {
+          await _insertItem(orderId, line);
+        } else {
+          await _writeItem(
+            id,
+            OrderItemsCompanion(
+              saleUnit: Value(line.saleUnit),
+              quantity: Value(line.quantity),
+              listPriceCents: Value(line.listPriceCents),
+              priceCents: Value(line.priceCents),
+            ),
+          );
+        }
+      }
+      return order;
+    });
+  }
+
+  Future<Order> cancel(String orderId) {
+    return _db.transaction(() async {
+      await _ensureCanChange(orderId);
+      return _writeOrder(
+        orderId,
+        const OrdersCompanion(status: Value(OrderStatus.cancelled)),
+      );
+    });
+  }
+
+  Future<Order> find(String orderId) =>
+      (_db.select(_db.orders)..where((o) => o.id.equals(orderId))).getSingle();
+
+  /// Itens do pedido, na ordem em que foram incluídos.
+  Future<List<OrderItem>> items(String orderId) => _itemsQuery(orderId).get();
+
+  Stream<List<OrderItem>> watchItems(String orderId) =>
+      _itemsQuery(orderId).watch();
+
+  /// Pedidos do mais novo para o mais antigo, com cliente e envio.
+  Stream<List<OrderSummary>> watchAll() {
+    final orders = _db.orders;
+    // O pedido está na fila se ele ou algum item dele estiver.
+    final ownItems = _db.selectOnly(_db.orderItems)
+      ..addColumns([_db.orderItems.id])
+      ..where(_db.orderItems.orderId.equalsExp(orders.id));
+    Expression<bool> inOutbox([Expression<bool>? extra]) {
+      final query = _db.select(_db.outbox)
+        ..where((o) {
+          final match =
+              o.recordId.equalsExp(orders.id) | o.recordId.isInQuery(ownItems);
+          return extra == null ? match : match & extra;
+        });
+      return existsQuery(query);
+    }
+
+    final pending = inOutbox();
+    final failed = inOutbox(_db.outbox.lastError.isNotNull());
+
+    final query =
+        _db.select(orders).join([
+            innerJoin(_db.clients, _db.clients.id.equalsExp(orders.clientId)),
+          ])
+          ..addColumns([pending, failed])
+          ..where(orders.deletedAt.isNull())
+          ..orderBy([
+            OrderingTerm.desc(orders.orderedAt),
+            OrderingTerm.desc(orders.number),
+          ]);
+
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          OrderSummary(
+            row.readTable(orders),
+            row.readTable(_db.clients),
+            row.read(failed)!
+                ? SyncState.error
+                : row.read(pending)!
+                ? SyncState.pending
+                : SyncState.sent,
+          ),
+      ],
+    );
+  }
+
+  SimpleSelectStatement<$OrderItemsTable, OrderItem> _itemsQuery(String id) {
+    return _db.select(_db.orderItems)
+      ..where((i) => i.orderId.equals(id) & i.deletedAt.isNull())
+      ..orderBy([(i) => OrderingTerm.asc(i.rowId)]);
+  }
+
+  Future<void> _insertItem(String orderId, OrderLine line) async {
+    final item = await _db
+        .into(_db.orderItems)
+        .insertReturning(
+          OrderItemsCompanion.insert(
+            orderId: orderId,
+            productId: line.productId,
+            productCode: line.productCode,
+            productName: line.productName,
+            saleUnit: line.saleUnit,
+            quantity: line.quantity,
+            unitsPerPack: line.unitsPerPack,
+            listPriceCents: line.listPriceCents,
+            priceCents: line.priceCents,
+          ),
+        );
+    await _db.enqueue('order_items', item.id, item);
+  }
+
+  Future<Order> _writeOrder(String id, OrdersCompanion changes) async {
+    final rows = await (_db.update(_db.orders)..where((o) => o.id.equals(id)))
+        .writeReturning(changes.copyWith(updatedAt: Value(utcNow())));
+    final order = rows.single;
+    await _db.enqueue('orders', order.id, order);
+    return order;
+  }
+
+  Future<void> _writeItem(String id, OrderItemsCompanion changes) async {
+    final rows =
+        await (_db.update(_db.orderItems)..where((i) => i.id.equals(id)))
+            .writeReturning(changes.copyWith(updatedAt: Value(utcNow())));
+    await _db.enqueue('order_items', id, rows.single);
+  }
+
+  Future<void> _ensureCanChange(String orderId) async {
+    final order = await (_db.select(
+      _db.orders,
+    )..where((o) => o.id.equals(orderId))).getSingle();
+    final itemIds = (await items(orderId)).map((i) => i.id);
+    final queued = await (_db.select(
+      _db.outbox,
+    )..where((o) => o.recordId.isIn([orderId, ...itemIds]))).get();
+    if (order.status == OrderStatus.cancelled || queued.isEmpty) {
+      throw OrderLockedException();
+    }
+  }
+
+  void _check(OrderDraft draft) {
+    if (draft.lines.isEmpty) {
+      throw ArgumentError('O pedido precisa de pelo menos um item.');
+    }
+    if (draft.lines.any((l) => l.quantity <= 0 || l.priceCents < 0)) {
+      throw ArgumentError('Quantidade ou preço inválido.');
+    }
+  }
+
+  String? _optional(String value) => value.trim().isEmpty ? null : value.trim();
+}
+
+final orderRepositoryProvider = Provider<OrderRepository>(
+  (ref) => OrderRepository(ref.watch(databaseProvider)),
+);
+
+final ordersProvider = StreamProvider<List<OrderSummary>>(
+  (ref) => ref.watch(orderRepositoryProvider).watchAll(),
+);
+
+final orderItemsProvider = StreamProvider.family<List<OrderItem>, String>(
+  (ref, orderId) => ref.watch(orderRepositoryProvider).watchItems(orderId),
+);

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/ui/search_field.dart';
 import '../../../core/format.dart';
 import '../data/catalog_providers.dart';
 import '../domain/catalog.dart';
@@ -24,17 +25,9 @@ class _CatalogListState extends ConsumerState<CatalogList> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Buscar por nome ou código',
-              border: OutlineInputBorder(),
-              isDense: true,
-            ),
-            onChanged: (value) => setState(() => _query = value),
-          ),
+        SearchField(
+          hint: 'Buscar por nome ou código',
+          onChanged: (value) => setState(() => _query = value),
         ),
         Expanded(
           child: ref
