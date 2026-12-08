@@ -221,8 +221,9 @@ abstract final class AppTheme {
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: colors.surfaceContainerHigh,
-        surfaceTintColor: colors.surfaceContainerHigh,
+        // Tom diferente do dos campos, para eles se destacarem.
+        backgroundColor: colors.surfaceContainer,
+        surfaceTintColor: colors.surfaceContainer,
         showDragHandle: true,
         dragHandleColor: colors.outline,
         shape: const RoundedRectangleBorder(

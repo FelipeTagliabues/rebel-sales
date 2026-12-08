@@ -61,8 +61,8 @@ Tema escuro é o padrão. Tema claro é secundário, escolhido por um botão na 
 | --- | --- | --- | --- |
 | `surface` | `#0E0E10` | `#F6F4EF` | Fundo das telas |
 | `surfaceContainerLow` | `#131315` | `#FBFAF7` | Barras fixas (rodapé, navegação) |
-| `surfaceContainer` | `#17171A` | `#FFFFFF` | Cartões |
-| `surfaceContainerHigh` | `#1F1F23` | `#EFECE5` | Campos, folhas, diálogos |
+| `surfaceContainer` | `#17171A` | `#FFFFFF` | Cartões, folha inferior |
+| `surfaceContainerHigh` | `#1F1F23` | `#EFECE5` | Campos, diálogos |
 | `surfaceContainerHighest` | `#2A2A2F` | `#E7E3DA` | Chip neutro |
 | `onSurface` | `#F2EFEA` (15,6:1) | `#1B1A17` (15,8:1) | Texto principal |
 | `onSurfaceVariant` | `#A9A6A0` (7,4:1) | `#5A564E` (7,3:1) | Texto de apoio |
@@ -175,3 +175,19 @@ Cada componente tem uma prévia em `lib/core/ui/previews.dart` (Widget Preview),
 | Detalhe do pedido | Número, status, data e total | Cliente, itens, pagamento; editar/cancelar | "Enviar PDF por WhatsApp" |
 
 **Telas de tamanhos diferentes:** margem lateral fixa de 16 dp; conteúdo limitado a 640 dp de largura e centralizado em telas largas; linhas com dois campos (Rua+Número, Cidade+UF) viram coluna quando a largura útil é menor que 360 dp ou a fonte está ampliada; rodapés usam `Wrap` para o botão descer em vez de espremer o total.
+
+## 9. Acessibilidade (WCAG 2.2 AA, Android)
+
+Revisão feita no fim do redesenho. Fica garantida por `test/features/screens_accessibility_test.dart`, que passa por todas as telas do vendedor nos dois temas.
+
+| Item | Como está |
+| --- | --- |
+| Contraste (1.4.3, 1.4.11) | Pares do tema medidos em `test/core/theme_test.dart`; texto renderizado conferido com `textContrastGuideline` em cada tela |
+| Toque (2.5.8) | Todo alvo ≥ 48 dp (`androidTapTargetGuideline`); botão principal 52 dp |
+| Rótulos (4.1.2) | Botões só de ícone têm `tooltip`; todo alvo tem rótulo (`labeledTapTargetGuideline`); cartões lidos como um item, exceto quando têm botão próprio (remover item, "Trocar") |
+| Imagens (1.1.1) | Foto do produto é decorativa (`excludeFromSemantics`): o nome vem ao lado |
+| Cor (1.4.1) | Status sempre com texto (chip), nunca só cor |
+| Texto ampliado (1.4.4) | Todas as telas sem estouro com fonte 2×; rodapés quebram linha; Rua+Número e Cidade+UF viram coluna |
+| Cabeçalhos (2.4.6) | `SectionHeader` marcado como cabeçalho |
+| Formulário (1.3.5) | `autofillHints` em nome, telefone, rua, cidade e UF |
+| Passos (2.4.8) | Indicador lido como "Passo 2 de 3: Itens" |
