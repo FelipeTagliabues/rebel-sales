@@ -9,7 +9,7 @@ import '../../../core/ui/confirm_dialog.dart';
 import '../../catalog/ui/catalog_list.dart';
 import '../../clients/data/client_repository.dart';
 import '../../clients/ui/client_list.dart';
-import '../../clients/ui/client_tile.dart';
+import '../../clients/ui/client_view.dart';
 import '../data/order_repository.dart';
 import '../domain/order_draft.dart';
 import 'item_sheet.dart';
@@ -277,7 +277,7 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
-        ClientTile(
+        ClientView(
           _client!,
           trailing: TextButton(
             onPressed: () => _goTo(_Step.client),

@@ -3,7 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_text_field.dart';
+import '../../../core/ui/bottom_action_bar.dart';
+import '../../../core/ui/buttons.dart';
 import '../../../core/ui/confirm_dialog.dart';
+import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/responsive.dart';
+import '../../../core/ui/section_header.dart';
 import '../data/client_repository.dart';
 import '../domain/client_input.dart';
 
@@ -25,10 +32,7 @@ class ClientFormScreen extends ConsumerWidget {
         ?.where((c) => c.id == id)
         .firstOrNull;
     if (client == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      );
+      return Scaffold(appBar: AppBar(), body: const LoadingView());
     }
     return _ClientForm(client);
   }
@@ -123,65 +127,107 @@ class _ClientFormState extends ConsumerState<_ClientForm> {
         appBar: AppBar(
           title: Text(client == null ? 'Novo cliente' : client.protocol),
         ),
-        body: SafeArea(
-          child: Form(
-            key: _formKey,
-            onChanged: () {
-              if (!_dirty) setState(() => _dirty = true);
-            },
-            // Column, e não ListView, para a validação alcançar todo campo.
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _field(_businessName, 'Nome do estabelecimento'),
-                  _field(_ownerName, 'Nome completo do titular'),
-                  _field(_phone, 'Telefone', keyboard: TextInputType.phone),
-                  _field(_street, 'Rua'),
-                  _field(_number, 'Número'),
-                  _field(_city, 'Cidade'),
-                  _field(_neighborhood, 'Bairro (opcional)', required: false),
-                  _field(_state, 'UF (opcional)', required: false, length: 2),
-                  _field(_notes, 'Observações (opcional)', required: false),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: const Text('Salvar cliente'),
-                  ),
-                ],
+        body: Form(
+          key: _formKey,
+          onChanged: () {
+            if (!_dirty) setState(() => _dirty = true);
+          },
+          // Column, e não ListView, para a validação alcançar todo campo.
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.md,
+              right: AppSpacing.md,
+              bottom: AppSpacing.lg,
+            ),
+            child: ContentWidth(
+              child: AutofillGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    const SectionHeader('Estabelecimento'),
+                    AppTextField(
+                      controller: _businessName,
+                      label: 'Nome do estabelecimento',
+                      required: true,
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                    AppTextField(
+                      controller: _ownerName,
+                      label: 'Nome completo do titular',
+                      required: true,
+                      textCapitalization: TextCapitalization.words,
+                      autofillHints: const [AutofillHints.name],
+                    ),
+                    AppTextField(
+                      controller: _phone,
+                      label: 'Telefone',
+                      required: true,
+                      keyboardType: TextInputType.phone,
+                      autofillHints: const [AutofillHints.telephoneNumber],
+                    ),
+                    const SectionHeader('Endereço'),
+                    FieldPair(
+                      flex: (3, 1),
+                      first: AppTextField(
+                        controller: _street,
+                        label: 'Rua',
+                        required: true,
+                        textCapitalization: TextCapitalization.words,
+                        autofillHints: const [AutofillHints.streetAddressLine1],
+                      ),
+                      second: AppTextField(
+                        controller: _number,
+                        label: 'Número',
+                        required: true,
+                        textCapitalization: TextCapitalization.characters,
+                      ),
+                    ),
+                    FieldPair(
+                      flex: (3, 1),
+                      first: AppTextField(
+                        controller: _city,
+                        label: 'Cidade',
+                        required: true,
+                        textCapitalization: TextCapitalization.words,
+                        autofillHints: const [AutofillHints.addressCity],
+                      ),
+                      second: AppTextField(
+                        controller: _state,
+                        label: 'UF (opcional)',
+                        maxLength: 2,
+                        textCapitalization: TextCapitalization.characters,
+                        autofillHints: const [AutofillHints.addressState],
+                      ),
+                    ),
+                    AppTextField(
+                      controller: _neighborhood,
+                      label: 'Bairro (opcional)',
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                    const SectionHeader('Observações'),
+                    AppTextField(
+                      controller: _notes,
+                      label: 'Observações (opcional)',
+                      minLines: 2,
+                      maxLines: 4,
+                      textInputAction: TextInputAction.newline,
+                      keyboardType: TextInputType.multiline,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _field(
-    TextEditingController controller,
-    String label, {
-    bool required = true,
-    TextInputType? keyboard,
-    int? length,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: controller,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-          counterText: '',
+        bottomNavigationBar: BottomActionBar(
+          action: PrimaryButton(
+            label: 'Salvar cliente',
+            icon: Icons.check,
+            busy: _saving,
+            onPressed: _save,
+          ),
         ),
-        maxLength: length,
-        keyboardType: keyboard,
-        textInputAction: TextInputAction.next,
-        textCapitalization: length == null
-            ? TextCapitalization.words
-            : TextCapitalization.characters,
-        validator: required
-            ? (value) => (value ?? '').trim().isEmpty ? 'Preencha' : null
-            : null,
       ),
     );
   }
