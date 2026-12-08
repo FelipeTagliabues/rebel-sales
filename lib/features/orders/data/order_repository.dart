@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,6 +19,8 @@ class OrderLockedException implements Exception {
 /// Pedido, itens e `outbox` são sempre gravados na mesma transação.
 class OrderRepository {
   OrderRepository(this._db);
+
+  static const _draftId = 1;
 
   final AppDatabase _db;
 
@@ -40,9 +44,33 @@ class OrderRepository {
       for (final line in draft.lines) {
         await _insertItem(order.id, line);
       }
+      // Na mesma transação: o rascunho nunca sobrevive ao pedido confirmado.
+      await discardDraft();
       return order;
     });
   }
+
+  /// Guarda o pedido em montagem, no lugar do rascunho anterior.
+  Future<void> saveDraft(OrderDraft draft) => _db
+      .into(_db.orderDrafts)
+      .insertOnConflictUpdate(
+        OrderDraftsCompanion.insert(
+          id: const Value(_draftId),
+          payload: jsonEncode(draft.toJson()),
+        ),
+      );
+
+  Future<OrderDraft?> loadDraft() async =>
+      _decode(await _db.select(_db.orderDrafts).getSingleOrNull());
+
+  Stream<OrderDraft?> watchDraft() =>
+      _db.select(_db.orderDrafts).watchSingleOrNull().map(_decode);
+
+  Future<void> discardDraft() => _db.delete(_db.orderDrafts).go();
+
+  OrderDraft? _decode(SavedDraft? row) => row == null
+      ? null
+      : OrderDraft.fromJson(jsonDecode(row.payload) as Map<String, Object?>);
 
   Future<Order> update(String orderId, OrderDraft draft) {
     _check(draft);
@@ -224,6 +252,10 @@ final orderRepositoryProvider = Provider<OrderRepository>(
 
 final ordersProvider = StreamProvider<List<OrderSummary>>(
   (ref) => ref.watch(orderRepositoryProvider).watchAll(),
+);
+
+final orderDraftProvider = StreamProvider<OrderDraft?>(
+  (ref) => ref.watch(orderRepositoryProvider).watchDraft(),
 );
 
 final orderItemsProvider = StreamProvider.family<List<OrderItem>, String>(

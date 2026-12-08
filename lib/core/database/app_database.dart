@@ -10,7 +10,16 @@ export 'tables.dart' show OrderStatus, OutboxOperation, SaleUnit;
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [Categories, Products, Clients, Orders, OrderItems, Outbox, Counters],
+  tables: [
+    Categories,
+    Products,
+    Clients,
+    Orders,
+    OrderItems,
+    OrderDrafts,
+    Outbox,
+    Counters,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
@@ -29,7 +38,7 @@ class AppDatabase extends _$AppDatabase {
   /// Mudou o esquema? Suba o número, escreva a migração e rode
   /// `drift_dev schema dump` e `schema generate` (ver CLAUDE.md).
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -37,6 +46,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await migrator.createTable(orders);
         await migrator.createTable(orderItems);
+      }
+      if (from < 3) {
+        await migrator.createTable(orderDrafts);
       }
     },
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),

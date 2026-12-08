@@ -24,3 +24,16 @@ Uma linha por decisão importante, da mais antiga para a mais recente.
 | 07/12/2026 | A `outbox` tem uma linha por registro; o envio (M3) deve ordenar por tipo: clientes, pedidos, itens | Um pedido editado pode apontar para um cliente criado depois dele |
 | 07/12/2026 | Antes do primeiro envio real (M3), apagar os dados de teste do aparelho | Clientes e pedidos de teste estão na `outbox` e subiriam ao servidor |
 | 07/12/2026 | Ideia de rotas de venda e de entrega documentada como projeto futuro, fora do MVP (GDD, seção 13) | Guardar a ideia sem ampliar o escopo antes do primeiro uso real |
+| 07/12/2026 | Rascunho do pedido fica em `order_drafts`, tabela só do aparelho (esquema 3), e não em `orders` | Não consome número, não entra na lista nem na `outbox` e não muda o modelo do servidor |
+| 07/12/2026 | Há um rascunho por vez; "Novo pedido" o retoma, e "voltar" sai sem perguntar | Uma interrupção não pode perder o pedido nem custar toques a mais |
+| 07/12/2026 | O rascunho nasce no primeiro item e só some ao confirmar ou descartar | Escolher um cliente e desistir não deixa sobra |
+| 07/12/2026 | O PDF do pedido (parte do M4) foi feito antes do M3 | Não depende do servidor |
+| 07/12/2026 | O PDF mostra só o preço praticado e traz "Este documento não é nota fiscal" | É o papel que vai para o cliente |
+| 07/12/2026 | Pedido cancelado ainda pode ser compartilhado, marcado como cancelado | Serve para avisar o cliente, sem risco de ser confundido com um pedido válido |
+| 07/12/2026 | O PDF usa a fonte Roboto embutida no app; estilo e textos ficam em `order_pdf_style.dart` | A fonte padrão do pacote não cobre aspas curvas e travessão; trocar o visual mexe em um arquivo só |
+| 07/12/2026 | Redesenho visual na branch `design`: tema escuro quase preto com um único destaque dourado; tema claro secundário. Sistema em `docs/design.md` | Referência visual pedida pelo autor; só interface, sem mudar regras, banco nem sincronização |
+| 07/12/2026 | Navegação inferior com 5 destinos (Início, Pedidos, Vender, Clientes, Catálogo) usando as rotas que já existiam, aninhadas na Início | O "voltar" do Android continua levando à Início, sem mudar o roteador |
+| 07/12/2026 | Tema escuro é o padrão; o claro fica num botão da Início, guardado num arquivo do app (fora do banco) | Escolha visual do aparelho, não dado de negócio; nenhum pacote novo |
+| 07/12/2026 | Sem pacote novo de fonte ou ícones: Roboto do sistema e Material Icons | Já atendem; menos dependências |
+| 07/12/2026 | Componentes recebem valores simples (texto, centavos, datas), não linhas do Drift | Funcionam no Widget Preview, que roda na web sem banco |
+| 07/12/2026 | Resumo "Hoje" da Início conta pedidos não cancelados do dia; "pendentes" conta todo pedido ainda não enviado | Só leitura dos dados existentes, sem regra nova |

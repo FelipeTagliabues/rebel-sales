@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rebel_sales/core/database/app_database.dart';
+import 'package:rebel_sales/features/catalog/ui/product_card.dart';
 import 'package:rebel_sales/features/clients/data/client_repository.dart';
 import 'package:rebel_sales/features/clients/domain/client_input.dart';
 
@@ -26,7 +27,7 @@ Future<void> addItem(
 }) async {
   await tester.enterText(find.byType(TextField).first, product);
   await tester.pumpAndSettle();
-  await tapAndSettle(tester, find.widgetWithText(ListTile, product));
+  await tapAndSettle(tester, find.widgetWithText(ProductCard, product));
   await tester.enterText(find.byKey(const Key('quantity')), quantity);
   if (price != null) {
     await tester.enterText(find.byKey(const Key('price')), price);

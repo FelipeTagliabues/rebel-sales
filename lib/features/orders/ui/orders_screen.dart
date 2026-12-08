@@ -4,11 +4,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
 import '../../../core/router.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_navigation_bar.dart';
+import '../../../core/ui/bottom_action_bar.dart';
+import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/responsive.dart';
 import '../../../core/ui/search_field.dart';
 import '../data/order_repository.dart';
 import '../domain/order_draft.dart';
 import '../domain/order_summary.dart';
-import 'sync_icon.dart';
+import 'order_card.dart';
+import 'sync_status.dart';
 
 class OrdersScreen extends ConsumerStatefulWidget {
   const OrdersScreen({super.key});
@@ -36,43 +42,53 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final period = _period;
     return Scaffold(
       appBar: AppBar(title: const Text('Pedidos')),
-      body: Column(
-        children: [
-          SearchField(
-            hint: 'Buscar por cliente',
-            onChanged: (value) => setState(() => _client = value),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: InputChip(
-                avatar: const Icon(Icons.date_range, size: 18),
-                label: Text(
-                  period == null
-                      ? 'Qualquer data'
-                      : '${formatDate(period.start)} a '
-                            '${formatDate(period.end)}',
+      body: ContentWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SearchField(
+              hint: 'Buscar por cliente',
+              onChanged: (value) => setState(() => _client = value),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: InputChip(
+                  avatar: const Icon(Icons.date_range),
+                  label: Text(
+                    period == null
+                        ? 'Qualquer data'
+                        : '${formatDate(period.start)} a '
+                              '${formatDate(period.end)}',
+                  ),
+                  selected: period != null,
+                  showCheckmark: false,
+                  onPressed: _pickPeriod,
+                  deleteButtonTooltipMessage: 'Limpar data',
+                  onDeleted: period == null
+                      ? null
+                      : () => setState(() => _period = null),
                 ),
-                onPressed: _pickPeriod,
-                onDeleted: period == null
-                    ? null
-                    : () => setState(() => _period = null),
               ),
             ),
-          ),
-          Expanded(
-            child: ref
-                .watch(ordersProvider)
-                .when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (error, stack) =>
-                      Center(child: Text('Erro ao abrir os pedidos: $error')),
-                  data: _buildList,
-                ),
-          ),
-        ],
+            Expanded(
+              child: ref
+                  .watch(ordersProvider)
+                  .when(
+                    loading: () => const LoadingView(),
+                    error: (error, stack) => EmptyState.error(
+                      title: 'Não foi possível abrir os pedidos',
+                      message: '$error',
+                    ),
+                    data: _buildList,
+                  ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: const BottomActionBar(
+        navigation: AppNavigationBar(current: AppDestination.orders),
       ),
     );
   }
@@ -85,39 +101,33 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       to: _period?.end,
     );
     if (orders.isEmpty) {
-      return Center(
-        child: Text(
-          all.isEmpty ? 'Nenhum pedido ainda.' : 'Nenhum pedido encontrado.',
-        ),
-      );
+      return all.isEmpty
+          ? const EmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'Nenhum pedido ainda.',
+              message: 'Os pedidos confirmados aparecem aqui.',
+            )
+          : const EmptyState(
+              icon: Icons.search_off,
+              title: 'Nenhum pedido encontrado.',
+              message: 'Confira o nome do cliente ou o período.',
+            );
     }
-    return ListView.builder(
+    return ListView.separated(
+      padding: const EdgeInsets.all(AppSpacing.md),
       itemCount: orders.length,
+      separatorBuilder: (context, index) =>
+          const SizedBox(height: AppSpacing.xs),
       itemBuilder: (context, index) {
         final summary = orders[index];
         final order = summary.order;
-        return ListTile(
-          title: Text(summary.client.businessName),
-          // O total vai embaixo: ao lado, não caberia com fonte grande.
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${formatOrderNumber(order.number)} · '
-                '${formatDateTime(order.orderedAt)}',
-              ),
-              Text(
-                formatCents(order.totalCents),
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  decoration: summary.isCancelled
-                      ? TextDecoration.lineThrough
-                      : null,
-                ),
-              ),
-              if (summary.isCancelled) const Text('Cancelado'),
-            ],
-          ),
-          trailing: SyncIcon(summary.syncState),
+        return OrderCard(
+          clientName: summary.client.businessName,
+          number: formatOrderNumber(order.number),
+          orderedAt: order.orderedAt,
+          totalCents: order.totalCents,
+          cancelled: summary.isCancelled,
+          statuses: orderStatusChips(summary),
           onTap: () => context.push(Routes.order(order.id)),
         );
       },

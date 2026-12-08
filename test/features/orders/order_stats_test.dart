@@ -1,0 +1,48 @@
+import 'package:drift/drift.dart' hide isNull;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rebel_sales/core/database/app_database.dart';
+import 'package:rebel_sales/features/catalog/data/seed_catalog.dart';
+import 'package:rebel_sales/features/clients/data/client_repository.dart';
+import 'package:rebel_sales/features/orders/data/order_repository.dart';
+import 'package:rebel_sales/features/orders/domain/order_draft.dart';
+import 'package:rebel_sales/features/orders/domain/order_stats.dart';
+
+import '../../support/test_app.dart';
+import 'order_repository_test.dart' show clientInput;
+
+void main() {
+  test('resumo de hoje ignora cancelados e outros dias; '
+      'pendentes contam todos os não enviados', () async {
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    await seedCatalog(db);
+    final client = await ClientRepository(db).create(clientInput);
+    final water = (await db.select(db.products).get()).firstWhere(
+      (p) => p.code == '010001',
+    );
+    final repository = OrderRepository(db);
+    OrderDraft draft(int quantity) => OrderDraft(
+      clientId: client.id,
+      lines: [OrderLine.fromProduct(water, quantity: quantity)],
+    );
+
+    await repository.create(draft(1)); // 17,88
+    await repository.create(draft(2)); // 35,76
+    final cancelled = await repository.create(draft(5));
+    await repository.cancel(cancelled.id);
+    final yesterday = await repository.create(draft(3));
+    await (db.update(db.orders)..where((o) => o.id.equals(yesterday.id))).write(
+      OrdersCompanion(
+        orderedAt: Value(
+          DateTime.now().subtract(const Duration(days: 1)).toUtc(),
+        ),
+      ),
+    );
+
+    final stats = dayStats(await repository.watchAll().first, DateTime.now());
+
+    expect(stats.orderCount, 2);
+    expect(stats.totalCents, 149 * 12 * 3);
+    expect(stats.pendingCount, 4);
+  });
+}
