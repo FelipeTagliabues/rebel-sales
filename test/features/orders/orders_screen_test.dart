@@ -14,6 +14,9 @@ Future<AppDatabase> createOrder(WidgetTester tester) async {
   await addItem(tester, 'Amaciante 2 L'); // R$ 71,40 o fardo
   await tapAndSettle(tester, find.text('Revisar'));
   await tapAndSettle(tester, find.text('Confirmar pedido'));
+  // Espera o aviso "gravado" sumir: ele flutua sobre o fim da tela.
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
   return db;
 }
 
@@ -23,6 +26,8 @@ Future<void> scrollTo(WidgetTester tester, String text) async {
     200,
     scrollable: find.byType(Scrollable).last,
   );
+  // Já construído, mas pode estar abaixo da área visível.
+  await tester.ensureVisible(find.text(text));
   await tester.pumpAndSettle();
 }
 
@@ -91,7 +96,8 @@ void main() {
     expect(order.status, OrderStatus.cancelled);
     await tester.drag(find.byType(ListView).last, const Offset(0, 800));
     await tester.pumpAndSettle();
-    expect(find.text('Cancelado · Pendente de envio'), findsOneWidget);
+    expect(find.text('Cancelado'), findsOneWidget);
+    expect(find.text('Pendente de envio'), findsOneWidget);
   });
 
   testWidgets('pedido enviado não mostra editar nem cancelar', (tester) async {

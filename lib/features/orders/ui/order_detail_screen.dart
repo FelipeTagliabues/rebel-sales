@@ -4,13 +4,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
 import '../../../core/router.dart';
+import '../../../core/database/app_database.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_card.dart';
+import '../../../core/ui/bottom_action_bar.dart';
+import '../../../core/ui/buttons.dart';
 import '../../../core/ui/confirm_dialog.dart';
+import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/responsive.dart';
+import '../../../core/ui/section_header.dart';
+import '../../../core/ui/summary_header.dart';
 import '../../clients/ui/client_view.dart';
 import '../data/order_repository.dart';
 import '../domain/order_draft.dart';
 import '../domain/order_summary.dart';
 import 'share_pdf_button.dart';
-import 'sync_icon.dart';
+import 'sync_status.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
   const OrderDetailScreen({super.key, required this.orderId});
@@ -28,7 +38,7 @@ class OrderDetailScreen extends ConsumerWidget {
     if (summary == null || items == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Pedido')),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const LoadingView(),
       );
     }
     final order = summary.order;
@@ -37,84 +47,73 @@ class OrderDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text('Pedido ${formatOrderNumber(order.number)}')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          ListTile(
-            leading: SyncIcon(summary.syncState),
-            title: Text(
-              summary.isCancelled
-                  ? 'Cancelado · ${syncLabel(summary.syncState)}'
-                  : syncLabel(summary.syncState),
-            ),
-            subtitle: Text(formatDateTime(order.orderedAt)),
-          ),
-          ClientView(summary.client),
-          const Divider(),
-          for (final item in items)
-            ListTile(
-              title: Text(item.productName),
-              subtitle: Text(
-                [
-                  '${item.productCode} · '
-                      '${formatQuantity(item.quantity, item.saleUnit)} × '
-                      '${formatCents(item.priceCents)}',
-                  if (item.priceCents != item.listPriceCents)
-                    'Tabela: ${formatCents(item.listPriceCents)}',
-                ].join('\n'),
+      body: ContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            SummaryHeader(
+              title: 'Total do pedido',
+              value: formatCents(order.totalCents),
+              caption: formatDateTime(order.orderedAt),
+              trailing: Wrap(
+                spacing: AppSpacing.xxs,
+                runSpacing: AppSpacing.xxs,
+                children: orderStatusChips(summary),
               ),
-              trailing: Text(formatCents(item.priceCents * item.quantity)),
             ),
-          const Divider(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 12,
-              children: [
-                Text('Total', style: Theme.of(context).textTheme.titleLarge),
-                Text(
-                  formatCents(order.totalCents),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ],
-            ),
-          ),
-          if (payment != null)
-            ListTile(
-              title: const Text('Forma de pagamento'),
-              subtitle: Text(payment),
-            ),
-          if (notes != null)
-            ListTile(title: const Text('Observação'), subtitle: Text(notes)),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SharePdfButton(
-                  order: order,
-                  client: summary.client,
-                  items: items,
-                ),
-                if (summary.canChange) ...[
-                  const SizedBox(height: 8),
-                  FilledButton.tonalIcon(
-                    onPressed: () => context.push(Routes.editOrder(order.id)),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Editar pedido'),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () => _cancel(context, ref, summary),
-                    icon: const Icon(Icons.cancel_outlined),
-                    label: const Text('Cancelar pedido'),
-                  ),
+            const SectionHeader('Cliente'),
+            ClientView(summary.client),
+            SectionHeader('Itens (${items.length})'),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final (index, item) in items.indexed) ...[
+                    if (index > 0) const Divider(),
+                    _ItemRow(item),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+            if (payment != null || notes != null) ...[
+              const SectionHeader('Pagamento e observação'),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    if (payment != null)
+                      _InfoRow(label: 'Forma de pagamento', value: payment),
+                    if (notes != null)
+                      _InfoRow(label: 'Observação', value: notes),
+                  ],
+                ),
+              ),
+            ],
+            if (summary.canChange) ...[
+              const SizedBox(height: AppSpacing.lg),
+              SecondaryButton(
+                label: 'Editar pedido',
+                icon: Icons.edit_outlined,
+                onPressed: () => context.push(Routes.editOrder(order.id)),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              SecondaryButton(
+                label: 'Cancelar pedido',
+                icon: Icons.cancel_outlined,
+                destructive: true,
+                onPressed: () => _cancel(context, ref, summary),
+              ),
+            ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: BottomActionBar(
+        action: SharePdfButton(
+          order: order,
+          client: summary.client,
+          items: items,
+        ),
       ),
     );
   }
@@ -140,5 +139,81 @@ class OrderDetailScreen extends ConsumerWidget {
         SnackBar(content: Text('Não foi possível cancelar: $error')),
       );
     }
+  }
+}
+
+class _ItemRow extends StatelessWidget {
+  const _ItemRow(this.item);
+
+  final OrderItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final muted = theme.colorScheme.onSurfaceVariant;
+
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.sm,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.productName, style: text.titleMedium),
+                  Text(
+                    '${item.productCode} · '
+                    '${formatQuantity(item.quantity, item.saleUnit)} × '
+                    '${formatCents(item.priceCents)}',
+                    style: text.bodyMedium?.copyWith(color: muted),
+                  ),
+                  if (item.priceCents != item.listPriceCents)
+                    Text(
+                      'Tabela: ${formatCents(item.listPriceCents)}',
+                      style: text.bodySmall?.copyWith(color: muted),
+                    ),
+                ],
+              ),
+            ),
+            Text(
+              formatCents(item.priceCents * item.quantity),
+              style: text.titleMedium?.copyWith(
+                color: AppPalette.of(context).price,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Text(value, style: theme.textTheme.bodyLarge),
+        ],
+      ),
+    );
   }
 }
