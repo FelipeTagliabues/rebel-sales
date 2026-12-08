@@ -27,6 +27,8 @@ class ProductImage extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
+        // O nome do produto vem logo ao lado: a foto é decorativa.
+        excludeFromSemantics: true,
         errorBuilder: (context, error, stack) => _placeholder(context),
       ),
     );

@@ -106,7 +106,7 @@ class _ItemSheetState extends State<_ItemSheet> {
                 Text(line.productName, style: theme.textTheme.titleLarge),
                 Text(
                   line.productCode,
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
