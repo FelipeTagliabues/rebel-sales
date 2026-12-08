@@ -36,3 +36,21 @@ String normalizeForSearch(String text) {
   }
   return result.toString();
 }
+
+/// `07/12/2026`, na hora local.
+String formatDate(DateTime date) {
+  final local = date.toLocal();
+  String two(int value) => '$value'.padLeft(2, '0');
+  return '${two(local.day)}/${two(local.month)}/${local.year}';
+}
+
+/// `07/12/2026 14:30`, na hora local.
+String formatDateTime(DateTime date) {
+  final local = date.toLocal();
+  String two(int value) => '$value'.padLeft(2, '0');
+  return '${formatDate(local)} ${two(local.hour)}:${two(local.minute)}';
+}
+
+/// Ordem alfabética que não joga os acentuados para o fim, como o SQLite faz.
+int compareNames(String a, String b) =>
+    normalizeForSearch(a).compareTo(normalizeForSearch(b));
