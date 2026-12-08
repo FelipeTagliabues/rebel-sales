@@ -132,3 +132,15 @@ class OrderItems extends Table with BusinessColumns {
       // ignore: recursive_getters
       integer().check(priceCents.isBiggerOrEqualValue(0))();
 }
+
+/// Pedido novo ainda não confirmado, em JSON. Só existe no aparelho: não tem
+/// número, não vai para a `outbox` e é apagado ao confirmar ou descartar.
+@DataClassName('SavedDraft')
+class OrderDrafts extends Table {
+  /// Há no máximo um rascunho.
+  IntColumn get id => integer()();
+  TextColumn get payload => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

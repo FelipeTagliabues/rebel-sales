@@ -19,6 +19,17 @@ Future<AppDatabase> pumpApp(WidgetTester tester) async {
 
   final db = memoryDatabase();
   addTearDown(db.close);
+  await _start(tester, db);
+  return db;
+}
+
+/// Fecha o app e abre de novo, com o mesmo banco.
+Future<void> restartApp(WidgetTester tester, AppDatabase db) async {
+  await tester.pumpWidget(const SizedBox());
+  await _start(tester, db);
+}
+
+Future<void> _start(WidgetTester tester, AppDatabase db) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [databaseProvider.overrideWithValue(db)],
@@ -26,7 +37,6 @@ Future<AppDatabase> pumpApp(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  return db;
 }
 
 Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {

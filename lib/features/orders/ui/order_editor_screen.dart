@@ -16,8 +16,9 @@ import 'item_sheet.dart';
 
 enum _Step { client, items, review }
 
-/// Novo pedido ([orderId] nulo): cliente → itens → revisão.
-/// Edição: começa na revisão.
+/// Novo pedido ([orderId] nulo): cliente → itens → revisão. A partir do
+/// primeiro item, cada alteração vai para o rascunho, retomado na próxima vez.
+/// Edição: começa na revisão e não usa rascunho.
 class OrderEditorScreen extends ConsumerStatefulWidget {
   const OrderEditorScreen({super.key, this.orderId});
 
@@ -33,21 +34,20 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
   final _lines = <OrderLine>[];
   Client? _client;
   late var _step = _isNew ? _Step.client : _Step.review;
-  late var _loading = !_isNew;
+  var _loading = true;
   var _changed = false;
   var _saving = false;
+  var _hasDraft = false;
 
   bool get _isNew => widget.orderId == null;
 
   /// Primeiro passo: dali, "voltar" sai da tela.
   bool get _atFirstStep => _step == (_isNew ? _Step.client : _Step.review);
 
-  bool get _hasUnsaved => _isNew ? _lines.isNotEmpty : _changed;
-
   @override
   void initState() {
     super.initState();
-    if (!_isNew) _load(widget.orderId!);
+    _isNew ? _loadDraft() : _load(widget.orderId!);
   }
 
   @override
@@ -73,6 +73,70 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
     });
   }
 
+  Future<void> _loadDraft() async {
+    final draft = await ref.read(orderRepositoryProvider).loadDraft();
+    final client = draft == null
+        ? null
+        : await ref.read(clientRepositoryProvider).find(draft.clientId);
+    if (!mounted) return;
+    setState(() {
+      if (draft != null) {
+        _hasDraft = true;
+        _client = client;
+        _lines.addAll(draft.lines);
+        _payment.text = draft.paymentMethod;
+        _notes.text = draft.notes;
+        if (client != null) {
+          _step = _lines.isEmpty ? _Step.items : _Step.review;
+        }
+      }
+      _loading = false;
+    });
+  }
+
+  OrderDraft get _current => OrderDraft(
+    clientId: _client!.id,
+    lines: List.of(_lines),
+    paymentMethod: _payment.text,
+    notes: _notes.text,
+  );
+
+  /// Chamar depois de toda alteração.
+  Future<void> _keepDraft() async {
+    if (!_isNew || _saving || _client == null) return;
+    if (!_hasDraft && _lines.isEmpty) return;
+    if (!_hasDraft) setState(() => _hasDraft = true);
+    try {
+      await ref.read(orderRepositoryProvider).saveDraft(_current);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível guardar o rascunho: $error')),
+      );
+    }
+  }
+
+  void _change(VoidCallback change) {
+    setState(() {
+      change();
+      _changed = true;
+    });
+    _keepDraft();
+  }
+
+  Future<void> _discardDraft() async {
+    final discard = await confirm(
+      context,
+      title: 'Descartar este pedido?',
+      message: 'O rascunho será apagado.',
+      action: 'Descartar',
+    );
+    if (!discard || !mounted) return;
+    _saving = true;
+    await ref.read(orderRepositoryProvider).discardDraft();
+    if (mounted) context.go(Routes.home);
+  }
+
   void _goTo(_Step step) {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _step = step);
@@ -81,6 +145,7 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
   void _selectClient(Client client) {
     if (_client != null && _client!.id != client.id) _changed = true;
     _client = client;
+    _keepDraft();
     _goTo(_isNew && _lines.isEmpty ? _Step.items : _Step.review);
   }
 
@@ -97,19 +162,13 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
       isNew: true,
     );
     if (line == null || !mounted) return;
-    setState(() {
-      _lines.add(line);
-      _changed = true;
-    });
+    _change(() => _lines.add(line));
   }
 
   Future<void> _editLine(int index) async {
     final line = await showItemSheet(context, _lines[index], isNew: false);
     if (line == null || !mounted) return;
-    setState(() {
-      _lines[index] = line;
-      _changed = true;
-    });
+    _change(() => _lines[index] = line);
   }
 
   Future<void> _back() async {
@@ -121,10 +180,10 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
       });
       return;
     }
+    // Só a edição chega aqui: o pedido novo sai direto e fica no rascunho.
     final discard = await confirm(
       context,
-      title: _isNew ? 'Descartar este pedido?' : 'Descartar as alterações?',
-      message: _isNew ? 'Ele ainda não foi gravado.' : null,
+      title: 'Descartar as alterações?',
       action: 'Descartar',
     );
     if (discard && mounted) context.pop();
@@ -133,12 +192,7 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
-    final draft = OrderDraft(
-      clientId: _client!.id,
-      lines: List.of(_lines),
-      paymentMethod: _payment.text,
-      notes: _notes.text,
-    );
+    final draft = _current;
     final repository = ref.read(orderRepositoryProvider);
     try {
       final id = widget.orderId;
@@ -171,14 +225,25 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
         body: const Center(child: CircularProgressIndicator()),
       );
     }
+    final actions = [
+      if (_hasDraft)
+        IconButton(
+          tooltip: 'Descartar pedido',
+          icon: const Icon(Icons.delete_forever_outlined),
+          onPressed: _discardDraft,
+        ),
+    ];
     return PopScope(
-      canPop: _atFirstStep && !_hasUnsaved,
+      canPop: _atFirstStep && (_isNew || !_changed),
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _back();
       },
       child: switch (_step) {
         _Step.client => Scaffold(
-          appBar: AppBar(title: const Text('Escolha o cliente')),
+          appBar: AppBar(
+            title: const Text('Escolha o cliente'),
+            actions: actions,
+          ),
           body: ClientList(onSelected: _selectClient),
           floatingActionButton: FloatingActionButton.extended(
             onPressed: _createClient,
@@ -187,7 +252,7 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
           ),
         ),
         _Step.items => Scaffold(
-          appBar: AppBar(title: Text(_client!.businessName)),
+          appBar: AppBar(title: Text(_client!.businessName), actions: actions),
           body: CatalogList(onSelected: _addProduct),
           bottomNavigationBar: _TotalBar(
             lines: _lines,
@@ -196,7 +261,7 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
           ),
         ),
         _Step.review => Scaffold(
-          appBar: AppBar(title: Text(title)),
+          appBar: AppBar(title: Text(title), actions: actions),
           body: _buildReview(),
           bottomNavigationBar: _TotalBar(
             lines: _lines,
@@ -233,10 +298,7 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
             trailing: IconButton(
               tooltip: 'Remover item',
               icon: const Icon(Icons.delete_outline),
-              onPressed: () => setState(() {
-                _lines.removeAt(index);
-                _changed = true;
-              }),
+              onPressed: () => _change(() => _lines.removeAt(index)),
             ),
           ),
         Padding(
@@ -257,7 +319,7 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
                   labelText: 'Forma de pagamento (opcional)',
                   border: OutlineInputBorder(),
                 ),
-                onChanged: (_) => setState(() => _changed = true),
+                onChanged: (_) => _change(() {}),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -269,7 +331,7 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
                   labelText: 'Observação (opcional)',
                   border: OutlineInputBorder(),
                 ),
-                onChanged: (_) => setState(() => _changed = true),
+                onChanged: (_) => _change(() {}),
               ),
             ],
           ),
