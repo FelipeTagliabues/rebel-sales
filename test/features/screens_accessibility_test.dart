@@ -46,8 +46,8 @@ Future<void> visitAllScreens(
   await tapAndSettle(tester, find.text('Revisar'));
   await check('Novo pedido: revisão');
   await tapAndSettle(tester, find.text('Confirmar pedido'));
-  await tester.pump(const Duration(seconds: 5));
-  await tester.pumpAndSettle();
+  // O aviso "gravado" flutua sobre o fim da tela.
+  await dismissSnackBars(tester);
   await check('Detalhe do pedido');
 
   await systemBack(tester);
@@ -99,15 +99,15 @@ void main() {
     });
   }
 
-  testWidgets('todas as telas com fonte 2× (máximo do Android)', (
-    tester,
-  ) async {
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+    testWidgets('todas as telas com fonte 2× (${mode.name})', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    // Qualquer estouro de layout faz o teste falhar.
-    await visitAllScreens(tester, (screen) async {
-      expect(tester.takeException(), isNull, reason: screen);
+      // 2× é o máximo do Android. Qualquer estouro faz o teste falhar.
+      await visitAllScreens(tester, mode: mode, (screen) async {
+        expect(tester.takeException(), isNull, reason: screen);
+      });
     });
-  });
+  }
 }

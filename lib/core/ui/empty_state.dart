@@ -32,38 +32,42 @@ class EmptyState extends StatelessWidget {
     final message = this.message;
     final action = this.action;
 
+    // liveRegion: o leitor de tela avisa quando a busca fica sem resultado.
     return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: AppSizes.emptyIcon,
-              color: isError ? colors.error : colors.onSurfaceVariant,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            if (message != null) ...[
-              const SizedBox(height: AppSpacing.xxs),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+      child: Semantics(
+        liveRegion: true,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: AppSizes.emptyIcon,
+                color: isError ? colors.error : colors.onSurfaceVariant,
               ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+              if (message != null) ...[
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              if (action != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                action,
+              ],
             ],
-            if (action != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              action,
-            ],
-          ],
+          ),
         ),
       ),
     );

@@ -14,9 +14,8 @@ Future<AppDatabase> createOrder(WidgetTester tester) async {
   await addItem(tester, 'Amaciante 2 L'); // R$ 71,40 o fardo
   await tapAndSettle(tester, find.text('Revisar'));
   await tapAndSettle(tester, find.text('Confirmar pedido'));
-  // Espera o aviso "gravado" sumir: ele flutua sobre o fim da tela.
-  await tester.pump(const Duration(seconds: 5));
-  await tester.pumpAndSettle();
+  // O aviso "gravado" flutua sobre o fim da tela.
+  await dismissSnackBars(tester);
   return db;
 }
 

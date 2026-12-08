@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,10 +51,20 @@ void main() {
         greaterThan(4.5),
       );
       expect(contrast(c.onErrorContainer, c.errorContainer), greaterThan(4.5));
+      // Rodapé e navegação, campo com foco, aviso e dica.
+      for (final background in [
+        c.surfaceContainerLow,
+        c.surfaceContainerHigh,
+      ]) {
+        expect(contrast(c.onSurfaceVariant, background), greaterThan(4.5));
+        expect(contrast(c.primary, background), greaterThan(4.5));
+      }
+      expect(contrast(c.primary, c.surface), greaterThan(4.5));
       expect(
-        contrast(c.onSurfaceVariant, c.surfaceContainerHigh),
+        contrast(c.onSurface, c.surfaceContainerHighest),
         greaterThan(4.5),
       );
+      expect(contrast(c.onInverseSurface, c.inverseSurface), greaterThan(4.5));
     });
   }
 
@@ -70,14 +82,48 @@ void main() {
   });
 
   test('retoma a escolha guardada', () async {
-    final store = _MemoryStore()..saved = ThemeMode.light;
+    final load = Completer<ThemeMode?>();
+    final store = _SlowStore(load.future);
     final container = ProviderContainer(
       overrides: [themeModeStoreProvider.overrideWithValue(store)],
     );
     addTearDown(container.dispose);
+    final changed = Completer<ThemeMode>();
+    container.listen(themeModeProvider, (_, mode) => changed.complete(mode));
+
+    load.complete(ThemeMode.light);
+
+    expect(await changed.future, ThemeMode.light);
+  });
+
+  test('tocar antes de terminar a leitura não é desfeito por ela', () async {
+    final load = Completer<ThemeMode?>();
+    final container = ProviderContainer(
+      overrides: [
+        themeModeStoreProvider.overrideWithValue(_SlowStore(load.future)),
+      ],
+    );
+    addTearDown(container.dispose);
 
     container.read(themeModeProvider);
-    await Future<void>.delayed(Duration.zero);
+    container.read(themeModeProvider.notifier).toggle(); // escuro → claro
+    load.complete(ThemeMode.dark);
+    await load.future;
+    await pumpEventQueue();
+
     expect(container.read(themeModeProvider), ThemeMode.light);
   });
+}
+
+/// Leitura que só termina quando o teste manda.
+class _SlowStore extends ThemeModeStore {
+  const _SlowStore(this.loaded);
+
+  final Future<ThemeMode?> loaded;
+
+  @override
+  Future<ThemeMode?> load() => loaded;
+
+  @override
+  Future<void> save(ThemeMode mode) async {}
 }

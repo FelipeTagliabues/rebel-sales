@@ -221,6 +221,7 @@ class _ClientFormState extends ConsumerState<_ClientForm> {
           ),
         ),
         bottomNavigationBar: BottomActionBar(
+          liftWithKeyboard: true,
           action: PrimaryButton(
             label: 'Salvar cliente',
             icon: Icons.check,
