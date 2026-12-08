@@ -94,6 +94,11 @@ void main() {
     await tapAndSettle(tester, find.text('Mercado Central'));
     await addItem(tester, 'Amaciante 2 L', quantity: '3', price: '70');
     await tapAndSettle(tester, find.text('Revisar'));
+    await tester.scrollUntilVisible(
+      find.text('Observação (opcional)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.enterText(
       find.widgetWithText(TextField, 'Observação (opcional)'),
       'Entregar cedo',
@@ -105,6 +110,11 @@ void main() {
     await tapAndSettle(tester, find.text('Novo pedido'));
 
     expect(find.textContaining('3 fardos × R\$ 70,00'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Entregar cedo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Entregar cedo'), findsOneWidget);
     await tapAndSettle(tester, find.text('Confirmar pedido'));
 

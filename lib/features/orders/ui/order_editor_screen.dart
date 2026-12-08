@@ -5,7 +5,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/format.dart';
 import '../../../core/router.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_card.dart';
+import '../../../core/ui/app_text_field.dart';
+import '../../../core/ui/bottom_action_bar.dart';
+import '../../../core/ui/buttons.dart';
 import '../../../core/ui/confirm_dialog.dart';
+import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/responsive.dart';
+import '../../../core/ui/section_header.dart';
+import '../../../core/ui/step_indicator.dart';
 import '../../catalog/ui/catalog_list.dart';
 import '../../clients/data/client_repository.dart';
 import '../../clients/ui/client_list.dart';
@@ -222,7 +232,7 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
     if (_loading) {
       return Scaffold(
         appBar: AppBar(title: Text(title)),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const LoadingView(),
       );
     }
     final actions = [
@@ -244,16 +254,18 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
             title: const Text('Escolha o cliente'),
             actions: actions,
           ),
-          body: ClientList(onSelected: _selectClient),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: _createClient,
-            icon: const Icon(Icons.person_add_alt),
-            label: const Text('Novo cliente'),
+          body: _withSteps(ClientList(onSelected: _selectClient)),
+          bottomNavigationBar: BottomActionBar(
+            action: SecondaryButton(
+              label: 'Novo cliente',
+              icon: Icons.person_add_alt,
+              onPressed: _createClient,
+            ),
           ),
         ),
         _Step.items => Scaffold(
           appBar: AppBar(title: Text(_client!.businessName), actions: actions),
-          body: CatalogList(onSelected: _addProduct),
+          body: _withSteps(CatalogList(onSelected: _addProduct)),
           bottomNavigationBar: _TotalBar(
             lines: _lines,
             action: 'Revisar',
@@ -262,81 +274,150 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
         ),
         _Step.review => Scaffold(
           appBar: AppBar(title: Text(title), actions: actions),
-          body: _buildReview(),
+          body: _withSteps(_buildReview()),
           bottomNavigationBar: _TotalBar(
             lines: _lines,
             action: _isNew ? 'Confirmar pedido' : 'Salvar alterações',
-            onPressed: _lines.isEmpty || _saving ? null : _save,
+            busy: _saving,
+            onPressed: _lines.isEmpty ? null : _save,
           ),
         ),
       },
     );
   }
 
-  Widget _buildReview() {
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 16),
+  /// No pedido novo, mostra em que passo se está.
+  Widget _withSteps(Widget body) {
+    if (!_isNew) return body;
+    return Column(
       children: [
-        ClientView(
-          _client!,
-          trailing: TextButton(
-            onPressed: () => _goTo(_Step.client),
-            child: const Text('Trocar'),
+        ContentWidth(
+          child: StepIndicator(
+            steps: const ['Cliente', 'Itens', 'Revisão'],
+            current: _step.index,
           ),
         ),
-        const Divider(),
-        for (final (index, line) in _lines.indexed)
-          ListTile(
-            title: Text(line.productName),
-            subtitle: Text(
-              '${formatQuantity(line.quantity, line.saleUnit)} × '
-              '${formatCents(line.priceCents)}\n'
-              '${formatCents(line.totalCents)}',
-            ),
-            isThreeLine: true,
-            onTap: () => _editLine(index),
-            trailing: IconButton(
-              tooltip: 'Remover item',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => _change(() => _lines.removeAt(index)),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              OutlinedButton.icon(
-                onPressed: () => _goTo(_Step.items),
-                icon: const Icon(Icons.add),
-                label: const Text('Adicionar item'),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _payment,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Forma de pagamento (opcional)',
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: (_) => _change(() {}),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _notes,
-                textCapitalization: TextCapitalization.sentences,
-                minLines: 2,
-                maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Observação (opcional)',
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: (_) => _change(() {}),
-              ),
-            ],
-          ),
-        ),
+        Expanded(child: body),
       ],
+    );
+  }
+
+  Widget _buildReview() {
+    return ContentWidth(
+      child: ListView(
+        padding: const EdgeInsets.only(
+          left: AppSpacing.md,
+          right: AppSpacing.md,
+          bottom: AppSpacing.lg,
+        ),
+        children: [
+          const SectionHeader('Cliente'),
+          ClientView(
+            _client!,
+            highlighted: true,
+            trailing: TextButton(
+              onPressed: () => _goTo(_Step.client),
+              child: const Text('Trocar'),
+            ),
+          ),
+          const SectionHeader('Itens do pedido'),
+          for (final (index, line) in _lines.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: _LineCard(
+                line: line,
+                onTap: () => _editLine(index),
+                onRemove: () => _change(() => _lines.removeAt(index)),
+              ),
+            ),
+          const SizedBox(height: AppSpacing.xxs),
+          SecondaryButton(
+            label: 'Adicionar item',
+            icon: Icons.add,
+            onPressed: () => _goTo(_Step.items),
+          ),
+          const SectionHeader('Pagamento e observação'),
+          AppTextField(
+            controller: _payment,
+            label: 'Forma de pagamento (opcional)',
+            onChanged: (_) => _change(() {}),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppTextField(
+            controller: _notes,
+            label: 'Observação (opcional)',
+            minLines: 2,
+            maxLines: 4,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            onChanged: (_) => _change(() {}),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Item na revisão: toque para ajustar, lixeira para remover.
+class _LineCard extends StatelessWidget {
+  const _LineCard({
+    required this.line,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  final OrderLine line;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final muted = theme.colorScheme.onSurfaceVariant;
+
+    return AppCard(
+      onTap: onTap,
+      mergeSemantics: false,
+      padding: const EdgeInsets.only(
+        left: AppSpacing.md,
+        top: AppSpacing.sm,
+        bottom: AppSpacing.sm,
+        right: AppSpacing.xxs,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(line.productName, style: text.titleMedium),
+                Text(
+                  '${formatQuantity(line.quantity, line.saleUnit)} × '
+                  '${formatCents(line.priceCents)}',
+                  style: text.bodyMedium?.copyWith(color: muted),
+                ),
+                if (line.priceCents != line.listPriceCents)
+                  Text(
+                    'Tabela: ${formatCents(line.listPriceCents)}',
+                    style: text.bodySmall?.copyWith(color: muted),
+                  ),
+                Text(
+                  formatCents(line.totalCents),
+                  style: text.titleMedium?.copyWith(
+                    color: AppPalette.of(context).price,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Remover item',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: onRemove,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -346,45 +427,42 @@ class _TotalBar extends StatelessWidget {
     required this.lines,
     required this.action,
     required this.onPressed,
+    this.busy = false,
   });
 
   final List<OrderLine> lines;
   final String action;
   final VoidCallback? onPressed;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final count = lines.length;
-    return Material(
-      elevation: 8,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          // Com fonte grande, o botão desce em vez de espremer o total.
-          child: SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 4,
-              children: [
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('$count ${count == 1 ? 'item' : 'itens'}'),
-                    Text(
-                      formatCents(orderTotalCents(lines)),
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ],
-                ),
-                FilledButton(onPressed: onPressed, child: Text(action)),
-              ],
+    return BottomActionBar(
+      leading: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$count ${count == 1 ? 'item' : 'itens'}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-        ),
+          Text(
+            formatCents(orderTotalCents(lines)),
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: AppPalette.of(context).price,
+            ),
+          ),
+        ],
+      ),
+      action: PrimaryButton(
+        label: action,
+        expand: false,
+        busy: busy,
+        onPressed: onPressed,
       ),
     );
   }

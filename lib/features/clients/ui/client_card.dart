@@ -35,6 +35,7 @@ class ClientCard extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       highlighted: highlighted,
+      mergeSemantics: trailing == null,
       child: Row(
         spacing: AppSpacing.sm,
         children: [

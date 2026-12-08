@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/format.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/buttons.dart';
+import '../../../core/ui/responsive.dart';
 import '../domain/order_draft.dart';
 
 /// Quantidade, fardo ou unidade e preço de um item.
@@ -79,109 +82,118 @@ class _ItemSheetState extends State<_ItemSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final line = widget.line;
     final listPrice = line.listPriceFor(_unit);
     final result = _result;
     final difference = result == null ? 0 : result.priceCents - listPrice;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
+      padding: EdgeInsets.only(
+        left: AppSpacing.md,
+        right: AppSpacing.md,
+        bottom: AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(line.productName, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
-          SegmentedButton<SaleUnit>(
-            segments: [
-              ButtonSegment(
-                value: SaleUnit.pack,
-                label: Text('Fardo com ${line.unitsPerPack}'),
-              ),
-              const ButtonSegment(value: SaleUnit.unit, label: Text('Unidade')),
-            ],
-            selected: {_unit},
-            onSelectionChanged: (selection) => setState(() {
-              _unit = selection.single;
-              _price.text = centsToText(line.listPriceFor(_unit));
-            }),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              IconButton.outlined(
-                tooltip: 'Diminuir',
-                onPressed: () => _step(-1),
-                icon: const Icon(Icons.remove),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: ContentWidth(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.sm,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(line.productName, style: theme.textTheme.titleLarge),
+                Text(
+                  line.productCode,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            SegmentedButton<SaleUnit>(
+              segments: [
+                ButtonSegment(
+                  value: SaleUnit.pack,
+                  label: Text('Fardo com ${line.unitsPerPack}'),
+                ),
+                const ButtonSegment(
+                  value: SaleUnit.unit,
+                  label: Text('Unidade'),
+                ),
+              ],
+              selected: {_unit},
+              onSelectionChanged: (selection) => setState(() {
+                _unit = selection.single;
+                _price.text = centsToText(line.listPriceFor(_unit));
+              }),
+            ),
+            Row(
+              spacing: AppSpacing.xs,
+              children: [
+                IconButton.outlined(
+                  tooltip: 'Diminuir',
+                  onPressed: () => _step(-1),
+                  icon: const Icon(Icons.remove),
+                ),
+                Expanded(
                   child: TextField(
                     key: const Key('quantity'),
                     controller: _quantity,
                     autofocus: true,
                     textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge,
                     keyboardType: TextInputType.number,
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                       LengthLimitingTextInputFormatter(5),
                     ],
-                    decoration: const InputDecoration(
-                      labelText: 'Quantidade',
-                      border: OutlineInputBorder(),
-                    ),
+                    decoration: const InputDecoration(labelText: 'Quantidade'),
                     onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _submit(),
                   ),
                 ),
-              ),
-              IconButton.outlined(
-                tooltip: 'Aumentar',
-                onPressed: () => _step(1),
-                icon: const Icon(Icons.add),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('price'),
-            controller: _price,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: _unit == SaleUnit.pack
-                  ? 'Preço do fardo'
-                  : 'Preço da unidade',
-              prefixText: 'R\$ ',
-              border: const OutlineInputBorder(),
-              helperText: [
-                'Tabela: ${formatCents(listPrice)}',
-                if (difference < 0) 'desconto de ${formatCents(-difference)}',
-                if (difference > 0) 'acréscimo de ${formatCents(difference)}',
-              ].join(' · '),
-              errorText: parseCents(_price.text) == null
-                  ? 'Preço inválido'
-                  : null,
+                IconButton.outlined(
+                  tooltip: 'Aumentar',
+                  onPressed: () => _step(1),
+                  icon: const Icon(Icons.add),
+                ),
+              ],
             ),
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _submit(),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: result == null ? null : _submit,
-            child: Text(
-              result == null
+            TextField(
+              key: const Key('price'),
+              controller: _price,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: _unit == SaleUnit.pack
+                    ? 'Preço do fardo'
+                    : 'Preço da unidade',
+                prefixText: 'R\$ ',
+                helperText: [
+                  'Tabela: ${formatCents(listPrice)}',
+                  if (difference < 0) 'desconto de ${formatCents(-difference)}',
+                  if (difference > 0) 'acréscimo de ${formatCents(difference)}',
+                ].join(' · '),
+                errorText: parseCents(_price.text) == null
+                    ? 'Preço inválido'
+                    : null,
+              ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            PrimaryButton(
+              label: result == null
                   ? 'Confira os valores'
                   : '${widget.isNew ? 'Incluir' : 'Atualizar'} · '
                         '${formatCents(result.totalCents)}',
+              onPressed: result == null ? null : _submit,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
