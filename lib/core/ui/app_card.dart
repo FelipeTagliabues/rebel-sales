@@ -11,12 +11,17 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.highlighted = false,
+    this.mergeSemantics = true,
     this.padding = const EdgeInsets.all(AppSpacing.md),
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final bool highlighted;
+
+  /// Lê o cartão como um item só. Desligue quando houver um botão próprio
+  /// dentro dele, para o leitor de tela alcançar o botão.
+  final bool mergeSemantics;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -33,9 +38,12 @@ class AppCard extends StatelessWidget {
               ),
             )
           : null,
-      child: MergeSemantics(
-        child: onTap == null ? content : InkWell(onTap: onTap, child: content),
+      child: _merged(
+        onTap == null ? content : InkWell(onTap: onTap, child: content),
       ),
     );
   }
+
+  Widget _merged(Widget child) =>
+      mergeSemantics ? MergeSemantics(child: child) : child;
 }
