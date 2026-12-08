@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_tokens.dart';
+
 /// Campo de busca com botão para limpar.
 class SearchField extends StatefulWidget {
   const SearchField({super.key, required this.hint, required this.onChanged});
@@ -28,7 +30,10 @@ class _SearchFieldState extends State<SearchField> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
       child: TextField(
         controller: _controller,
         decoration: InputDecoration(
@@ -44,8 +49,6 @@ class _SearchFieldState extends State<SearchField> {
                   },
                 ),
           hintText: widget.hint,
-          border: const OutlineInputBorder(),
-          isDense: true,
         ),
         onChanged: _changed,
       ),

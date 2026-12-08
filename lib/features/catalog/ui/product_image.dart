@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_tokens.dart';
+
 /// Foto do produto: asset do app ou arquivo baixado.
 class ProductImage extends StatelessWidget {
-  const ProductImage(this.path, {super.key, this.size = 56});
+  const ProductImage(this.path, {super.key, this.size = AppSizes.productImage});
 
   final String? path;
   final double size;
@@ -15,7 +17,7 @@ class ProductImage extends StatelessWidget {
     if (path == null) return _placeholder(context);
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadius.small,
       child: Image(
         // Decodifica já no tamanho da tela, para poupar memória.
         image: ResizeImage(
