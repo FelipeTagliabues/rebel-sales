@@ -31,3 +31,4 @@ Uma linha por decisão importante, da mais antiga para a mais recente.
 | 07/12/2026 | O PDF mostra só o preço praticado e traz "Este documento não é nota fiscal" | É o papel que vai para o cliente |
 | 07/12/2026 | Pedido cancelado ainda pode ser compartilhado, marcado como cancelado | Serve para avisar o cliente, sem risco de ser confundido com um pedido válido |
 | 07/12/2026 | O PDF usa a fonte Roboto embutida no app; estilo e textos ficam em `order_pdf_style.dart` | A fonte padrão do pacote não cobre aspas curvas e travessão; trocar o visual mexe em um arquivo só |
+| 07/12/2026 | Redesenho visual na branch `design`: tema escuro quase preto com um único destaque dourado; tema claro secundário. Sistema em `docs/design.md` | Referência visual pedida pelo autor; só interface, sem mudar regras, banco nem sincronização |
