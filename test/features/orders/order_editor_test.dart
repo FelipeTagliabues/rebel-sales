@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rebel_sales/core/database/app_database.dart';
+import 'package:rebel_sales/features/catalog/ui/product_card.dart';
 
 import '../../support/order_flow.dart';
 import '../../support/test_app.dart';
@@ -50,7 +51,7 @@ void main() {
 
     await tapAndSettle(
       tester,
-      find.widgetWithText(ListTile, 'Água mineral 500 ml'),
+      find.widgetWithText(ProductCard, 'Água mineral 500 ml'),
     );
     await tapAndSettle(tester, find.text('Unidade'));
     await tapAndSettle(tester, find.byTooltip('Aumentar'));
