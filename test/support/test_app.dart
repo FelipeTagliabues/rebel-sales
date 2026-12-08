@@ -1,0 +1,41 @@
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rebel_sales/core/app.dart';
+import 'package:rebel_sales/core/database/app_database.dart';
+import 'package:rebel_sales/core/database/database_provider.dart';
+
+AppDatabase memoryDatabase() => AppDatabase(
+  DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
+);
+
+/// Abre o app em tela de celular (360 × 760) com o banco em memória.
+Future<AppDatabase> pumpApp(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1080, 2280);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+
+  final db = memoryDatabase();
+  addTearDown(db.close);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [databaseProvider.overrideWithValue(db)],
+      child: const RebelSalesApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return db;
+}
+
+Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// Mesmo caminho do botão "voltar" do Android.
+Future<void> systemBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}

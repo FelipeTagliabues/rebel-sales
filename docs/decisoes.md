@@ -4,3 +4,16 @@ Uma linha por decisão importante, da mais antiga para a mais recente.
 
 | Data | Decisão | Motivo |
 | --- | --- | --- |
+| 07/12/2026 | `seller_id` é opcional no aparelho e será preenchido no M3, antes do primeiro envio | O login só chega no M3 |
+| 07/12/2026 | A `outbox` entra já no M1 | Clientes cadastrados antes da sincronização não podem ficar de fora do primeiro envio |
+| 07/12/2026 | Protocolo do cliente no formato `C-0001` (4 dígitos, cresce depois de 9999), com contador em tabela só do aparelho | Curto de ler e ditar; funciona offline |
+| 07/12/2026 | `image_path` aceita tanto asset do app quanto arquivo baixado | No M1 as fotos vêm no app; a partir do M3, do servidor |
+| 07/12/2026 | Quantidade é inteira por ora | Não há venda fracionada prevista |
+| 07/12/2026 | Smart App Control desativado no computador de desenvolvimento; reativar depois do M1 e testar | Bloqueava o `impellerc.exe` no build do Flutter; ao reativar, testar o build |
+| 07/12/2026 | Identificador do app: `br.com.felipetagliabues.vendas` em todas as plataformas | Trocar depois de haver dados no aparelho criaria outro app, sem esses dados |
+| 07/12/2026 | Datas gravadas em UTC, como texto ISO 8601 | Mantém os milissegundos para a sincronização comparar `updated_at` |
+| 07/12/2026 | `outbox` e `counters` não têm exclusão lógica nem `updated_at` | Só existem no aparelho; a linha da `outbox` sai quando o envio dá certo |
+| 07/12/2026 | `state` (UF) do cliente é opcional | A tela de cadastro do GDD (seção 4) não pede UF |
+| 07/12/2026 | Fotos do catálogo fictício vêm do Pexels; a origem de cada uma está em `docs/fotos-catalogo.md` | Uso livre, até chegarem as fotos reais |
+| 07/12/2026 | A carga fictícia usa ids fixos, não passa pela `outbox` e precisa ser removida no M3, quando o catálogo vier do servidor | Não duplica ao rodar de novo nem se mistura com o catálogo real |
+| 07/12/2026 | Cada marco é feito inteiro de uma vez, com um commit por passo, parando antes só para decisão de modelo ou de regra | Ritmo pedido pelo autor |

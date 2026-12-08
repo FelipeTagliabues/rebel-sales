@@ -1,6 +1,6 @@
 # GDD — App de Vendas Offline-First (Flutter)
 
-Atualizado em 02/12/2026
+Atualizado em 07/12/2026
 
 ## 1. Visão geral
 
@@ -188,12 +188,12 @@ Seis tabelas guardam o negócio; os identificadores nascem no aparelho para que 
 
 - `id` é UUID v4 gerado no aparelho (não existe contador central offline).
 - Dinheiro em centavos, como inteiro.
-- Todas as tabelas têm `created_at`, `updated_at` e `deleted_at` (exclusão lógica, para a sincronização propagar remoções).
+- Todas as tabelas de negócio têm `created_at`, `updated_at` e `deleted_at` (exclusão lógica, para a sincronização propagar remoções).
 
 | Tabela | Campos principais |
 | --- | --- |
 | profiles | id (igual ao usuário do login), name, role (seller ou admin) |
-| clients | id, protocol (protocolo do cliente), seller_id, owner_name (nome completo do titular), business_name (nome do estabelecimento), street, number, neighborhood (opcional), city, state, phone, notes |
+| clients | id, protocol (protocolo do cliente), seller_id, owner_name (nome completo do titular), business_name (nome do estabelecimento), street, number, neighborhood (opcional), city, state (opcional), phone, notes |
 | categories | id, name, sort_order |
 | products | id, code (código no sistema de estoque), category_id, name, description, image_path, units_per_pack (unidades por fardo), unit_price_cents (o fardo vale units_per_pack vezes esse preço), active |
 | orders | id, seller_id (quem criou o pedido), client_id, number, status (confirmed ou cancelled), payment_method (opcional), notes, total_cents, ordered_at, revision (número da edição), last_edited_by |
@@ -205,6 +205,9 @@ Seis tabelas guardam o negócio; os identificadores nascem no aparelho para que 
 
 - `outbox`: fila do que ainda precisa subir (tabela, id do registro, operação, dados, tentativas, último erro).
 - `sync_state`: último `updated_at` baixado de cada tabela.
+- `counters`: último número usado no protocolo do cliente (formato `C-0001`).
+
+No aparelho, `seller_id` fica vazio até o login (M3) e é preenchido antes do primeiro envio. `image_path` aceita um asset do app ou um arquivo baixado.
 
 O fardo é definido no produto (`units_per_pack`). Quantidade fracionada (por exemplo, 2,5 kg) não está prevista; se existir, `quantity` passa de inteiro para decimal.
 

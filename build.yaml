@@ -1,0 +1,8 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Datas em texto ISO 8601 (UTC), sem perder milissegundos: a
+          # sincronização compara `updated_at`.
+          store_date_time_values_as_text: true

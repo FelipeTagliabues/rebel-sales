@@ -43,7 +43,7 @@ test/           espelha lib/; foco em cálculo de pedido e sincronização
 
 - **Dinheiro:** inteiro em centavos (`*_cents`). Nunca `double`.
 - **IDs:** UUID v4 gerado no aparelho.
-- **Exclusão lógica:** toda tabela tem `created_at`, `updated_at` e `deleted_at`. Não apagar linha de negócio; consultas ignoram as que têm `deleted_at`.
+- **Exclusão lógica:** toda tabela de negócio tem `created_at`, `updated_at` e `deleted_at`. Não apagar linha de negócio; consultas ignoram as que têm `deleted_at`.
 - **Gravação do vendedor:** primeiro no SQLite, com a linha da `outbox` na mesma transação. Envio por upsert pelo UUID; reenviar nunca duplica.
 - **Rede:** qualquer falha de requisição é tratada como offline, com nova tentativa depois.
 - **Dono do pedido:** antes do envio, só o vendedor edita; depois, só a administradora, com internet.
@@ -54,7 +54,7 @@ test/           espelha lib/; foco em cálculo de pedido e sincronização
 
 ## Forma de trabalho
 
-- Um marco por conversa. Plano curto aprovado antes de qualquer código grande.
-- Leia o código antes de alterar. Passos pequenos, com testes; `flutter analyze` e `flutter test` a cada passo.
+- Um marco inteiro de uma vez, parando só no fim, com resumo curto e roteiro para o celular. Parar antes se surgir decisão que altere o modelo de dados ou as regras do GDD.
+- Leia o código antes de alterar. Passos pequenos, com testes; `flutter analyze`, `flutter test` e um commit a cada passo.
 - Marco só termina depois de rodar no celular real.
 - **Decisões importantes vão para `docs/decisoes.md`**, uma linha cada (data, decisão, motivo), na hora em que são tomadas. Não podem ficar só na conversa. Se a decisão mudar o GDD, atualize-o também.
