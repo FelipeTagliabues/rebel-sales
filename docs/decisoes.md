@@ -27,3 +27,7 @@ Uma linha por decisão importante, da mais antiga para a mais recente.
 | 07/12/2026 | Rascunho do pedido fica em `order_drafts`, tabela só do aparelho (esquema 3), e não em `orders` | Não consome número, não entra na lista nem na `outbox` e não muda o modelo do servidor |
 | 07/12/2026 | Há um rascunho por vez; "Novo pedido" o retoma, e "voltar" sai sem perguntar | Uma interrupção não pode perder o pedido nem custar toques a mais |
 | 07/12/2026 | O rascunho nasce no primeiro item e só some ao confirmar ou descartar | Escolher um cliente e desistir não deixa sobra |
+| 07/12/2026 | O PDF do pedido (parte do M4) foi feito antes do M3 | Não depende do servidor |
+| 07/12/2026 | O PDF mostra só o preço praticado e traz "Este documento não é nota fiscal" | É o papel que vai para o cliente |
+| 07/12/2026 | Pedido cancelado ainda pode ser compartilhado, marcado como cancelado | Serve para avisar o cliente, sem risco de ser confundido com um pedido válido |
+| 07/12/2026 | O PDF usa a fonte Roboto embutida no app; estilo e textos ficam em `order_pdf_style.dart` | A fonte padrão do pacote não cobre aspas curvas e travessão; trocar o visual mexe em um arquivo só |

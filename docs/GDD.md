@@ -122,7 +122,7 @@ O vendedor cadastra o cliente e registra o pedido em poucos toques, mesmo sem in
 - O cliente recebe um protocolo e o pedido recebe um número, ambos sequenciais por vendedor e gerados no aparelho, porque offline não existe contador central.
 - Rascunho: o pedido novo é guardado no aparelho a cada alteração, a partir do primeiro item. Há um rascunho por vez; "Novo pedido" o retoma. Ele não aparece na lista de pedidos, não consome número sequencial e não é enviado ao servidor. Só é apagado quando o pedido é confirmado ou quando o vendedor o descarta de propósito. Editar um pedido já confirmado não usa rascunho.
 - A forma de pagamento é uma anotação opcional. O app não processa nem controla pagamento.
-- O PDF é o pedido do cliente, não uma nota fiscal.
+- O PDF é o pedido do cliente, não uma nota fiscal. Ele traz número, data, dados do cliente, itens, quantidades, preço praticado (não o de tabela), total, forma de pagamento e observação, sem logotipo por ora. É gerado no aparelho, sem internet, na hora de compartilhar; o de um pedido cancelado sai marcado como cancelado.
 - Produto desativado some do catálogo do app, mas continua nos pedidos antigos.
 
 ## 5. Requisitos não funcionais
