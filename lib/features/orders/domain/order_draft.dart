@@ -48,6 +48,29 @@ class OrderLine {
     priceCents: item.priceCents,
   );
 
+  factory OrderLine.fromJson(Map<String, Object?> json) => OrderLine(
+    productId: json['product_id']! as String,
+    productCode: json['product_code']! as String,
+    productName: json['product_name']! as String,
+    saleUnit: SaleUnit.values.byName(json['sale_unit']! as String),
+    quantity: json['quantity']! as int,
+    unitsPerPack: json['units_per_pack']! as int,
+    unitListPriceCents: json['unit_list_price_cents']! as int,
+    priceCents: json['price_cents']! as int,
+  );
+
+  /// Para o rascunho, que só guarda itens ainda sem [id].
+  Map<String, Object?> toJson() => {
+    'product_id': productId,
+    'product_code': productCode,
+    'product_name': productName,
+    'sale_unit': saleUnit.name,
+    'quantity': quantity,
+    'units_per_pack': unitsPerPack,
+    'unit_list_price_cents': unitListPriceCents,
+    'price_cents': priceCents,
+  };
+
   /// `null` enquanto o item não foi gravado.
   final String? id;
   final String productId;
@@ -95,6 +118,23 @@ class OrderDraft {
     this.paymentMethod = '',
     this.notes = '',
   });
+
+  factory OrderDraft.fromJson(Map<String, Object?> json) => OrderDraft(
+    clientId: json['client_id']! as String,
+    lines: [
+      for (final line in json['lines']! as List)
+        OrderLine.fromJson(line as Map<String, Object?>),
+    ],
+    paymentMethod: json['payment_method']! as String,
+    notes: json['notes']! as String,
+  );
+
+  Map<String, Object?> toJson() => {
+    'client_id': clientId,
+    'lines': [for (final line in lines) line.toJson()],
+    'payment_method': paymentMethod,
+    'notes': notes,
+  };
 
   final String clientId;
   final List<OrderLine> lines;

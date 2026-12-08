@@ -64,6 +64,56 @@ void main() {
     expect(orderTotalCents([pack, unit]), 149 * 27);
   });
 
+  test('o rascunho guarda o pedido sem número e sem entrar na fila', () async {
+    await repository.saveDraft(
+      OrderDraft(
+        clientId: client.id,
+        lines: [
+          OrderLine.fromProduct(water, quantity: 2).copyWith(priceCents: 1700),
+        ],
+        paymentMethod: 'Pix',
+        notes: 'Entregar cedo',
+      ),
+    );
+
+    final saved = (await repository.loadDraft())!;
+
+    expect(saved.clientId, client.id);
+    expect(saved.paymentMethod, 'Pix');
+    expect(saved.notes, 'Entregar cedo');
+    expect(saved.lines.single.productId, water.id);
+    expect(saved.lines.single.quantity, 2);
+    expect(saved.lines.single.priceCents, 1700);
+    expect(saved.lines.single.listPriceCents, 149 * 12);
+    expect(await repository.watchAll().first, isEmpty);
+    expect(await db.select(db.outbox).get(), hasLength(1)); // só o cliente
+  });
+
+  test('o rascunho não consome número e some ao confirmar', () async {
+    await repository.saveDraft(draft([OrderLine.fromProduct(water)]));
+    await repository.saveDraft(draft([OrderLine.fromProduct(juice)]));
+    expect(await db.select(db.orderDrafts).get(), hasLength(1));
+    await repository.discardDraft();
+    await repository.saveDraft(draft([OrderLine.fromProduct(water)]));
+
+    final order = await repository.create((await repository.loadDraft())!);
+
+    expect(order.number, 1);
+    expect(await repository.loadDraft(), isNull);
+  });
+
+  test('se a confirmação falhar, o rascunho continua', () async {
+    final broken = OrderDraft(
+      clientId: 'cliente-que-nao-existe',
+      lines: [OrderLine.fromProduct(water)],
+    );
+    await repository.saveDraft(broken);
+
+    await expectLater(repository.create(broken), throwsA(anything));
+
+    expect(await repository.loadDraft(), isNotNull);
+  });
+
   test('grava pedido, itens, número e total', () async {
     final order = await repository.create(
       draft([
