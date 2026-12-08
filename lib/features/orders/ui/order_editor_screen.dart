@@ -440,6 +440,7 @@ class _TotalBar extends StatelessWidget {
     final theme = Theme.of(context);
     final count = lines.length;
     return BottomActionBar(
+      liftWithKeyboard: true,
       leading: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

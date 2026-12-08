@@ -16,6 +16,7 @@ import '../theme/theme_mode.dart';
 import 'app_card.dart';
 import 'app_navigation_bar.dart';
 import 'bottom_action_bar.dart';
+import 'empty_state.dart';
 import 'buttons.dart';
 import 'responsive.dart';
 import 'section_header.dart';
@@ -32,7 +33,10 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final draft = ref.watch(orderDraftProvider).value;
     final clients = ref.watch(clientsProvider).value;
-    final orders = ref.watch(ordersProvider).value ?? const <OrderSummary>[];
+    final ordersAsync = ref.watch(ordersProvider);
+    final orders = ordersAsync.value ?? const <OrderSummary>[];
+    // Sem dados ainda (carregando ou com erro), não mostra zeros falsos.
+    final ready = ordersAsync.hasValue;
     final draftClient = clients
         ?.where((c) => c.id == draft?.clientId)
         .firstOrNull;
@@ -58,15 +62,19 @@ class HomeScreen extends ConsumerWidget {
           children: [
             SummaryHeader(
               title: 'Hoje',
-              value: formatCents(stats.totalCents),
-              caption:
-                  '${stats.orderCount} '
-                  '${stats.orderCount == 1 ? 'pedido' : 'pedidos'}',
+              value: ready ? formatCents(stats.totalCents) : '—',
+              caption: ready
+                  ? '${stats.orderCount} '
+                        '${stats.orderCount == 1 ? 'pedido' : 'pedidos'}'
+                  : null,
               metrics: [
-                SummaryMetric('Pendentes de envio', '${stats.pendingCount}'),
+                SummaryMetric(
+                  'Pendentes de envio',
+                  ready ? '${stats.pendingCount}' : '—',
+                ),
                 SummaryMetric(
                   'Clientes cadastrados',
-                  '${clients?.length ?? 0}',
+                  clients == null ? '—' : '${clients.length}',
                 ),
               ],
             ),
@@ -88,7 +96,18 @@ class HomeScreen extends ConsumerWidget {
                       child: const Text('Ver todos'),
                     ),
             ),
-            if (orders.isEmpty)
+            if (ordersAsync.hasError && !ready)
+              Text(
+                'Não foi possível abrir os pedidos.',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
+              )
+            else if (!ready)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.lg),
+                child: LoadingView(),
+              )
+            else if (orders.isEmpty)
               Text(
                 'Nenhum pedido ainda. Toque em "Novo pedido" para começar.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -105,7 +124,7 @@ class HomeScreen extends ConsumerWidget {
                   totalCents: summary.order.totalCents,
                   cancelled: summary.isCancelled,
                   statuses: orderStatusChips(summary),
-                  onTap: () => context.go(Routes.order(summary.order.id)),
+                  onTap: () => context.push(Routes.order(summary.order.id)),
                 ),
               ),
           ],

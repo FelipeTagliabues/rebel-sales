@@ -46,12 +46,16 @@ class ThemeModeController extends Notifier<ThemeMode> {
     return ThemeMode.dark;
   }
 
+  /// Se a pessoa já trocou o tema, a leitura do arquivo não desfaz a troca.
+  var _chosen = false;
+
   Future<void> _restore() async {
     final saved = await ref.read(themeModeStoreProvider).load();
-    if (saved != null && ref.mounted) state = saved;
+    if (saved != null && ref.mounted && !_chosen) state = saved;
   }
 
   void toggle() {
+    _chosen = true;
     state = state == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
     ref.read(themeModeStoreProvider).save(state);
   }

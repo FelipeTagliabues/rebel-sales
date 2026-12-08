@@ -28,7 +28,7 @@ void main() {
     ('escuro', AppTheme.dark),
     ('claro', AppTheme.light),
   ]) {
-    for (final scale in [1.0, 1.6]) {
+    for (final scale in [1.0, 2.0]) {
       for (final MapEntry(key: name, value: build) in previews.entries) {
         testWidgets('$name, tema $themeName, fonte $scale×', (tester) async {
           tester.view.physicalSize = const Size(1080, 4000);

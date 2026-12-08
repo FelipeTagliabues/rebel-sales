@@ -57,3 +57,13 @@ Future<void> systemBack(WidgetTester tester) async {
   await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
 }
+
+/// Tira avisos (SnackBar) da tela, sem depender do tempo que ficam à vista.
+Future<void> dismissSnackBars(WidgetTester tester) async {
+  for (final messenger in tester.stateList<ScaffoldMessengerState>(
+    find.byType(ScaffoldMessenger),
+  )) {
+    messenger.removeCurrentSnackBar();
+  }
+  await tester.pumpAndSettle();
+}

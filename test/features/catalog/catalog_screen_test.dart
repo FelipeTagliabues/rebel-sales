@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:rebel_sales/features/catalog/ui/product_card.dart';
+
 import '../../support/test_app.dart';
 
 void main() {
@@ -18,7 +20,13 @@ void main() {
     expect(find.text('Água mineral 500 ml'), findsOneWidget);
     // Preço do fardo em destaque; o da unidade embaixo.
     expect(find.text('R\$ 17,88'), findsOneWidget);
-    expect(find.text('fardo com 12'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ProductCard, 'Água mineral 500 ml'),
+        matching: find.text('fardo com 12'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('R\$ 1,49 a unidade'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'feijao');
