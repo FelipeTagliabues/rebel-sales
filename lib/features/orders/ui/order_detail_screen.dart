@@ -9,6 +9,7 @@ import '../../clients/ui/client_tile.dart';
 import '../data/order_repository.dart';
 import '../domain/order_draft.dart';
 import '../domain/order_summary.dart';
+import 'share_pdf_button.dart';
 import 'sync_icon.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
@@ -86,13 +87,19 @@ class OrderDetailScreen extends ConsumerWidget {
             ),
           if (notes != null)
             ListTile(title: const Text('Observação'), subtitle: Text(notes)),
-          if (summary.canChange)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  FilledButton.icon(
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SharePdfButton(
+                  order: order,
+                  client: summary.client,
+                  items: items,
+                ),
+                if (summary.canChange) ...[
+                  const SizedBox(height: 8),
+                  FilledButton.tonalIcon(
                     onPressed: () => context.push(Routes.editOrder(order.id)),
                     icon: const Icon(Icons.edit_outlined),
                     label: const Text('Editar pedido'),
@@ -104,8 +111,9 @@ class OrderDetailScreen extends ConsumerWidget {
                     label: const Text('Cancelar pedido'),
                   ),
                 ],
-              ),
+              ],
             ),
+          ),
         ],
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rebel_sales/core/app.dart';
@@ -12,14 +13,17 @@ AppDatabase memoryDatabase() => AppDatabase(
 );
 
 /// Abre o app em tela de celular (360 × 760) com o banco em memória.
-Future<AppDatabase> pumpApp(WidgetTester tester) async {
+Future<AppDatabase> pumpApp(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+}) async {
   tester.view.physicalSize = const Size(1080, 2280);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 
   final db = memoryDatabase();
   addTearDown(db.close);
-  await _start(tester, db);
+  await _start(tester, db, overrides);
   return db;
 }
 
@@ -29,10 +33,14 @@ Future<void> restartApp(WidgetTester tester, AppDatabase db) async {
   await _start(tester, db);
 }
 
-Future<void> _start(WidgetTester tester, AppDatabase db) async {
+Future<void> _start(
+  WidgetTester tester,
+  AppDatabase db, [
+  List<Override> overrides = const [],
+]) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [databaseProvider.overrideWithValue(db)],
+      overrides: [databaseProvider.overrideWithValue(db), ...overrides],
       child: const RebelSalesApp(),
     ),
   );
