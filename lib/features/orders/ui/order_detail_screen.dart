@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/format.dart';
 import '../../../core/router.dart';
 import '../../../core/ui/confirm_dialog.dart';
-import '../../clients/ui/client_tile.dart';
+import '../../clients/ui/client_view.dart';
 import '../data/order_repository.dart';
 import '../domain/order_draft.dart';
 import '../domain/order_summary.dart';
@@ -49,7 +49,7 @@ class OrderDetailScreen extends ConsumerWidget {
             ),
             subtitle: Text(formatDateTime(order.orderedAt)),
           ),
-          ClientTile(summary.client),
+          ClientView(summary.client),
           const Divider(),
           for (final item in items)
             ListTile(
