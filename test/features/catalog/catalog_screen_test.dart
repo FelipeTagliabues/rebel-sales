@@ -16,10 +16,10 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Néctar de laranja 200 ml')).dy),
     );
     expect(find.text('Água mineral 500 ml'), findsOneWidget);
-    expect(
-      find.textContaining('R\$ 1,49 un. · R\$ 17,88 fardo com 12'),
-      findsOneWidget,
-    );
+    // Preço do fardo em destaque; o da unidade embaixo.
+    expect(find.text('R\$ 17,88'), findsOneWidget);
+    expect(find.text('fardo com 12'), findsWidgets);
+    expect(find.text('R\$ 1,49 a unidade'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'feijao');
     await tester.pumpAndSettle();

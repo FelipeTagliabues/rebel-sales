@@ -64,7 +64,10 @@ class HomeScreen extends ConsumerWidget {
                   '${stats.orderCount == 1 ? 'pedido' : 'pedidos'}',
               metrics: [
                 SummaryMetric('Pendentes de envio', '${stats.pendingCount}'),
-                SummaryMetric('Clientes cadastrados', '${clients?.length ?? 0}'),
+                SummaryMetric(
+                  'Clientes cadastrados',
+                  '${clients?.length ?? 0}',
+                ),
               ],
             ),
             if (draft != null) ...[

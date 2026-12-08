@@ -48,7 +48,7 @@ class ProductCard extends StatelessWidget {
               children: [
                 Text(name, style: text.titleMedium),
                 Text(
-                  '$code · $description',
+                  description.isEmpty ? code : '$code · $description',
                   style: text.bodySmall?.copyWith(color: muted),
                 ),
                 const SizedBox(height: AppSpacing.xxs),
