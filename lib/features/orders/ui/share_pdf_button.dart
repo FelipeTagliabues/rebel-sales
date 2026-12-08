@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/ui/buttons.dart';
 import '../data/order_pdf.dart';
 import '../data/share_file.dart';
 import '../domain/order_receipt.dart';
@@ -44,10 +45,11 @@ class _SharePdfButtonState extends ConsumerState<SharePdfButton> {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton.icon(
-      onPressed: _busy ? null : _share,
-      icon: const Icon(Icons.share_outlined),
-      label: const Text('Enviar PDF por WhatsApp'),
+    return PrimaryButton(
+      label: 'Enviar PDF por WhatsApp',
+      icon: Icons.share_outlined,
+      busy: _busy,
+      onPressed: _share,
     );
   }
 }
