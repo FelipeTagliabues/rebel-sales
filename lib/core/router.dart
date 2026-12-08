@@ -7,19 +7,10 @@ import '../features/clients/ui/clients_screen.dart';
 import '../features/orders/ui/order_detail_screen.dart';
 import '../features/orders/ui/order_editor_screen.dart';
 import '../features/orders/ui/orders_screen.dart';
+import 'routes.dart';
 import 'ui/home_screen.dart';
 
-abstract final class Routes {
-  static const home = '/';
-  static const newOrder = '/pedidos/novo';
-  static const orders = '/pedidos';
-  static String order(String id) => '/pedidos/ver/$id';
-  static String editOrder(String id) => '/pedidos/editar/$id';
-  static const catalog = '/catalogo';
-  static const clients = '/clientes';
-  static const newClient = '/clientes/novo';
-  static String editClient(String id) => '/clientes/editar/$id';
-}
+export 'routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(

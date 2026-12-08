@@ -9,13 +9,15 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  test('migrar da versão 1 para a 2 chega ao esquema esperado', () async {
-    final connection = await verifier.startAt(1);
-    final db = AppDatabase(connection);
-    addTearDown(db.close);
+  for (final from in [1, 2]) {
+    test('migrar da versão $from para a 3 chega ao esquema esperado', () async {
+      final connection = await verifier.startAt(from);
+      final db = AppDatabase(connection);
+      addTearDown(db.close);
 
-    await verifier.migrateAndValidate(db, 2);
-  });
+      await verifier.migrateAndValidate(db, 3);
+    });
+  }
 
   test('a migração mantém clientes e outbox já gravados', () async {
     final schema = await verifier.schemaAt(1);
@@ -37,5 +39,6 @@ void main() {
     expect((await db.select(db.clients).getSingle()).protocol, 'C-0001');
     expect(await db.select(db.outbox).get(), hasLength(1));
     expect(await db.select(db.orders).get(), isEmpty);
+    expect(await db.select(db.orderDrafts).get(), isEmpty);
   });
 }

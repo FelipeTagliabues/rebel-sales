@@ -41,6 +41,8 @@ dependencies:
   drift_flutter: ^0.3.1
   uuid: ^4.6.0
   path_provider: ^2.1.6
+  pdf: ^3.13.1
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -68,6 +70,7 @@ flutter:
 
   assets:
     - assets/catalog/
+    - assets/fonts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

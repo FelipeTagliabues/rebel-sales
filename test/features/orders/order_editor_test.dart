@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rebel_sales/core/database/app_database.dart';
+import 'package:rebel_sales/features/catalog/ui/product_card.dart';
 
 import '../../support/order_flow.dart';
 import '../../support/test_app.dart';
@@ -50,7 +51,7 @@ void main() {
 
     await tapAndSettle(
       tester,
-      find.widgetWithText(ListTile, 'Água mineral 500 ml'),
+      find.widgetWithText(ProductCard, 'Água mineral 500 ml'),
     );
     await tapAndSettle(tester, find.text('Unidade'));
     await tapAndSettle(tester, find.byTooltip('Aumentar'));
@@ -64,7 +65,7 @@ void main() {
     expect(item.priceCents, 149);
   });
 
-  testWidgets('voltar percorre os passos e confirma antes de descartar', (
+  testWidgets('voltar percorre os passos e sai guardando o rascunho', (
     tester,
   ) async {
     final db = await pumpApp(tester);
@@ -79,10 +80,67 @@ void main() {
     await systemBack(tester); // itens → cliente
     expect(find.text('Escolha o cliente'), findsOneWidget);
     await systemBack(tester); // sair
-    expect(find.text('Descartar este pedido?'), findsOneWidget);
+
+    expect(find.widgetWithText(AppBar, 'Rebel Sales'), findsOneWidget);
+    expect(find.text('Continuar rascunho: Mercado Central'), findsOneWidget);
+    expect(await db.select(db.orders).get(), isEmpty);
+    expect(await db.select(db.outbox).get(), hasLength(1)); // só o cliente
+  });
+
+  testWidgets('o rascunho é retomado e some ao confirmar', (tester) async {
+    final db = await pumpApp(tester);
+    await addClient(db);
+    await tapAndSettle(tester, find.text('Novo pedido'));
+    await tapAndSettle(tester, find.text('Mercado Central'));
+    await addItem(tester, 'Amaciante 2 L', quantity: '3', price: '70');
+    await tapAndSettle(tester, find.text('Revisar'));
+    await tester.scrollUntilVisible(
+      find.text('Observação (opcional)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Observação (opcional)'),
+      'Entregar cedo',
+    );
+    await tester.pumpAndSettle();
+
+    // Como se o app tivesse sido fechado no meio.
+    await restartApp(tester, db);
+    await tapAndSettle(tester, find.text('Novo pedido'));
+
+    expect(find.textContaining('3 fardos × R\$ 70,00'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Entregar cedo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Entregar cedo'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Confirmar pedido'));
+
+    final order = await db.select(db.orders).getSingle();
+    expect(order.number, 1);
+    expect(order.notes, 'Entregar cedo');
+    expect(await db.select(db.orderDrafts).get(), isEmpty);
+  });
+
+  testWidgets('descartar de propósito apaga o rascunho', (tester) async {
+    final db = await pumpApp(tester);
+    await addClient(db);
+    await tapAndSettle(tester, find.text('Novo pedido'));
+    await tapAndSettle(tester, find.text('Mercado Central'));
+    expect(find.byTooltip('Descartar pedido'), findsNothing);
+    await addItem(tester, 'Amaciante 2 L');
+
+    await tapAndSettle(tester, find.byTooltip('Descartar pedido'));
+    await tapAndSettle(tester, find.text('Voltar'));
+    expect(await db.select(db.orderDrafts).get(), hasLength(1));
+
+    await tapAndSettle(tester, find.byTooltip('Descartar pedido'));
     await tapAndSettle(tester, find.text('Descartar'));
 
     expect(find.widgetWithText(AppBar, 'Rebel Sales'), findsOneWidget);
-    expect(await db.select(db.orders).get(), isEmpty);
+    expect(find.textContaining('Continuar rascunho'), findsNothing);
+    expect(await db.select(db.orderDrafts).get(), isEmpty);
   });
 }

@@ -3585,6 +3585,197 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
   }
 }
 
+class $OrderDraftsTable extends OrderDrafts
+    with TableInfo<$OrderDraftsTable, SavedDraft> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OrderDraftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, payload];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'order_drafts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavedDraft> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SavedDraft map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavedDraft(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+    );
+  }
+
+  @override
+  $OrderDraftsTable createAlias(String alias) {
+    return $OrderDraftsTable(attachedDatabase, alias);
+  }
+}
+
+class SavedDraft extends DataClass implements Insertable<SavedDraft> {
+  /// Há no máximo um rascunho.
+  final int id;
+  final String payload;
+  const SavedDraft({required this.id, required this.payload});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['payload'] = Variable<String>(payload);
+    return map;
+  }
+
+  OrderDraftsCompanion toCompanion(bool nullToAbsent) {
+    return OrderDraftsCompanion(id: Value(id), payload: Value(payload));
+  }
+
+  factory SavedDraft.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavedDraft(
+      id: serializer.fromJson<int>(json['id']),
+      payload: serializer.fromJson<String>(json['payload']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'payload': serializer.toJson<String>(payload),
+    };
+  }
+
+  SavedDraft copyWith({int? id, String? payload}) =>
+      SavedDraft(id: id ?? this.id, payload: payload ?? this.payload);
+  SavedDraft copyWithCompanion(OrderDraftsCompanion data) {
+    return SavedDraft(
+      id: data.id.present ? data.id.value : this.id,
+      payload: data.payload.present ? data.payload.value : this.payload,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedDraft(')
+          ..write('id: $id, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, payload);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavedDraft &&
+          other.id == this.id &&
+          other.payload == this.payload);
+}
+
+class OrderDraftsCompanion extends UpdateCompanion<SavedDraft> {
+  final Value<int> id;
+  final Value<String> payload;
+  const OrderDraftsCompanion({
+    this.id = const Value.absent(),
+    this.payload = const Value.absent(),
+  });
+  OrderDraftsCompanion.insert({
+    this.id = const Value.absent(),
+    required String payload,
+  }) : payload = Value(payload);
+  static Insertable<SavedDraft> custom({
+    Expression<int>? id,
+    Expression<String>? payload,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (payload != null) 'payload': payload,
+    });
+  }
+
+  OrderDraftsCompanion copyWith({Value<int>? id, Value<String>? payload}) {
+    return OrderDraftsCompanion(
+      id: id ?? this.id,
+      payload: payload ?? this.payload,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OrderDraftsCompanion(')
+          ..write('id: $id, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxEntry> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -4308,6 +4499,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ClientsTable clients = $ClientsTable(this);
   late final $OrdersTable orders = $OrdersTable(this);
   late final $OrderItemsTable orderItems = $OrderItemsTable(this);
+  late final $OrderDraftsTable orderDrafts = $OrderDraftsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $CountersTable counters = $CountersTable(this);
   @override
@@ -4320,6 +4512,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     clients,
     orders,
     orderItems,
+    orderDrafts,
     outbox,
     counters,
   ];
@@ -6818,6 +7011,138 @@ typedef $$OrderItemsTableProcessedTableManager =
       OrderItem,
       PrefetchHooks Function({bool orderId, bool productId})
     >;
+typedef $$OrderDraftsTableCreateCompanionBuilder =
+    OrderDraftsCompanion Function({Value<int> id, required String payload});
+typedef $$OrderDraftsTableUpdateCompanionBuilder =
+    OrderDraftsCompanion Function({Value<int> id, Value<String> payload});
+
+class $$OrderDraftsTableFilterComposer
+    extends Composer<_$AppDatabase, $OrderDraftsTable> {
+  $$OrderDraftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OrderDraftsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OrderDraftsTable> {
+  $$OrderDraftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OrderDraftsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OrderDraftsTable> {
+  $$OrderDraftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+}
+
+class $$OrderDraftsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OrderDraftsTable,
+          SavedDraft,
+          $$OrderDraftsTableFilterComposer,
+          $$OrderDraftsTableOrderingComposer,
+          $$OrderDraftsTableAnnotationComposer,
+          $$OrderDraftsTableCreateCompanionBuilder,
+          $$OrderDraftsTableUpdateCompanionBuilder,
+          (
+            SavedDraft,
+            BaseReferences<_$AppDatabase, $OrderDraftsTable, SavedDraft>,
+          ),
+          SavedDraft,
+          PrefetchHooks Function()
+        > {
+  $$OrderDraftsTableTableManager(_$AppDatabase db, $OrderDraftsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OrderDraftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OrderDraftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OrderDraftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> payload = const Value.absent(),
+          }) => OrderDraftsCompanion(id: id, payload: payload),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String payload,
+          }) => OrderDraftsCompanion.insert(id: id, payload: payload),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OrderDraftsTable, SavedDraft>(table),
+                  BaseReferences<_$AppDatabase, $OrderDraftsTable, SavedDraft>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OrderDraftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OrderDraftsTable,
+      SavedDraft,
+      $$OrderDraftsTableFilterComposer,
+      $$OrderDraftsTableOrderingComposer,
+      $$OrderDraftsTableAnnotationComposer,
+      $$OrderDraftsTableCreateCompanionBuilder,
+      $$OrderDraftsTableUpdateCompanionBuilder,
+      (
+        SavedDraft,
+        BaseReferences<_$AppDatabase, $OrderDraftsTable, SavedDraft>,
+      ),
+      SavedDraft,
+      PrefetchHooks Function()
+    >;
 typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
   Value<int> id,
   required String entity,
@@ -7227,6 +7552,8 @@ class $AppDatabaseManager {
       $$OrdersTableTableManager(_db, _db.orders);
   $$OrderItemsTableTableManager get orderItems =>
       $$OrderItemsTableTableManager(_db, _db.orderItems);
+  $$OrderDraftsTableTableManager get orderDrafts =>
+      $$OrderDraftsTableTableManager(_db, _db.orderDrafts);
   $$OutboxTableTableManager get outbox =>
       $$OutboxTableTableManager(_db, _db.outbox);
   $$CountersTableTableManager get counters =>

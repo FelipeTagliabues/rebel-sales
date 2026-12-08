@@ -91,9 +91,9 @@ O vendedor cadastra o cliente e registra o pedido em poucos toques, mesmo sem in
 | Tela | O que faz |
 | --- | --- |
 | Login | E-mail e senha. A sessão continua válida offline. |
-| Início | Atalhos para Novo pedido, Pedidos, Clientes e Catálogo, e um indicador de sincronização (pendentes, ok, erro). |
+| Início | Atalhos para Novo pedido, Pedidos, Clientes e Catálogo, e um indicador de sincronização (pendentes, ok, erro). Se houver rascunho, o atalho Novo pedido avisa de qual cliente é. |
 | Catálogo | Produtos agrupados por categoria, com foto, nome, código, mini descrição e preço. Busca por nome ou código. Somente leitura. |
-| Novo pedido | 1. Cliente: buscar ou cadastrar na hora, se ainda não existir (nome completo do titular, nome do estabelecimento, endereço com rua, número e cidade, telefone). 2. Itens: escolher o produto, fardo ou unidade, e a quantidade; o preço aparece e pode ser editado. 3. Revisão: total, forma de pagamento (opcional) e observação. 4. Confirmar. |
+| Novo pedido | 1. Cliente: buscar ou cadastrar na hora, se ainda não existir (nome completo do titular, nome do estabelecimento, endereço com rua, número e cidade, telefone). 2. Itens: escolher o produto, fardo ou unidade, e a quantidade; o preço aparece e pode ser editado. 3. Revisão: total, forma de pagamento (opcional) e observação. 4. Confirmar. O pedido em montagem fica guardado como rascunho (ver regras de negócio). |
 | Detalhe do pedido | Itens, total, estado de sincronização, compartilhar o PDF, editar (enquanto não enviado) e cancelar. |
 | Pedidos | Lista com filtro por data e cliente e ícone de sincronização por pedido. |
 | Clientes | Lista com busca, criar e editar. O cliente pode ser cadastrado antes de qualquer pedido ou na hora do primeiro. Cada cliente tem um protocolo gerado. |
@@ -120,8 +120,9 @@ O vendedor cadastra o cliente e registra o pedido em poucos toques, mesmo sem in
 - Edição: enquanto o pedido não foi sincronizado, o vendedor o edita livremente. Depois de enviado, só a administradora o edita ou cancela, e o PDF é gerado de novo. A edição registra quem editou.
 - O pedido fica no nome de quem o criou. Pedido criado pela administradora fica no nome dela.
 - O cliente recebe um protocolo e o pedido recebe um número, ambos sequenciais por vendedor e gerados no aparelho, porque offline não existe contador central.
+- Rascunho: o pedido novo é guardado no aparelho a cada alteração, a partir do primeiro item. Há um rascunho por vez; "Novo pedido" o retoma. Ele não aparece na lista de pedidos, não consome número sequencial e não é enviado ao servidor. Só é apagado quando o pedido é confirmado ou quando o vendedor o descarta de propósito. Editar um pedido já confirmado não usa rascunho.
 - A forma de pagamento é uma anotação opcional. O app não processa nem controla pagamento.
-- O PDF é o pedido do cliente, não uma nota fiscal.
+- O PDF é o pedido do cliente, não uma nota fiscal. Ele traz número, data, dados do cliente, itens, quantidades, preço praticado (não o de tabela), total, forma de pagamento e observação, sem logotipo por ora. É gerado no aparelho, sem internet, na hora de compartilhar; o de um pedido cancelado sai marcado como cancelado.
 - Produto desativado some do catálogo do app, mas continua nos pedidos antigos.
 
 ## 5. Requisitos não funcionais
@@ -205,7 +206,8 @@ Seis tabelas guardam o negócio; os identificadores nascem no aparelho para que 
 
 - `outbox`: fila do que ainda precisa subir (tabela, id do registro, operação, dados, tentativas, último erro).
 - `sync_state`: último `updated_at` baixado de cada tabela.
-- `counters`: último número usado no protocolo do cliente (formato `C-0001`).
+- `counters`: último número usado no protocolo do cliente (formato `C-0001`) e no pedido.
+- `order_drafts`: o rascunho do pedido, em JSON (no máximo um).
 
 No aparelho, `seller_id` fica vazio até o login (M3) e é preenchido antes do primeiro envio. `image_path` aceita um asset do app ou um arquivo baixado. `number` é um inteiro por vendedor (mostrado como `#0001`), `list_price_cents` usa a mesma base de `price_cents` e `revision` começa em 0.
 
