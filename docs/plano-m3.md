@@ -1,6 +1,6 @@
 # Plano do M3 — Login e sincronização
 
-Proposta de 07/12/2026, ainda **não aprovada nem executada**.
+Proposta de 07/12/2026, **aprovada em 16/12/2026** com ajustes (registrados em `docs/decisoes.md`). Em execução na branch `m3-sync`.
 
 ## O que você precisa fazer antes
 

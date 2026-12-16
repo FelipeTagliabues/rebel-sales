@@ -39,6 +39,7 @@ flutter build apk --release          # exige a keystore configurada
 lib/core/       banco local, sincronização, tema, rotas, utilitários
 lib/features/   auth, catalog, clients, orders, admin (cada uma com data/, domain/, ui/)
 test/           espelha lib/; foco em cálculo de pedido e sincronização
+supabase/       SQL do servidor (migrações, perfis, testes de acesso, reset); o autor roda no SQL Editor
 ```
 
 ## Convenções
