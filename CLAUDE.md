@@ -23,14 +23,14 @@ Dependências entram no `pubspec.yaml` conforme o marco precisar.
 
 ```bash
 flutter pub get
-flutter run                          # celular com depuração USB
-flutter run -d windows               # interface da administradora
+flutter run --dart-define-from-file=config/supabase.json              # celular com depuração USB
+flutter run -d windows --dart-define-from-file=config/supabase.json   # interface da administradora
 flutter test
 flutter analyze
 dart run build_runner build          # código do Drift
 dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/      # a cada versão nova do esquema
 dart run drift_dev schema generate drift_schemas/ test/generated_migrations/             # para o teste de migração
-flutter build apk --release          # exige a keystore configurada
+flutter build apk --release --dart-define-from-file=config/supabase.json  # exige a keystore configurada
 ```
 
 ## Estrutura
@@ -54,6 +54,7 @@ supabase/       SQL do servidor (migrações, perfis, testes de acesso, reset); 
 - **Protocolo do cliente e número do pedido:** sequenciais por vendedor, gerados no aparelho.
 - **Acesso:** garantido por RLS no banco, não só escondendo telas.
 - **Segredos:** keystore, senhas e chave secreta do servidor fora do repositório e do APK.
+- **Configuração do servidor:** `config/supabase.json` (fora do Git; modelo em `config/supabase.example.json`), passada com `--dart-define-from-file`.
 
 ## Forma de trabalho
 

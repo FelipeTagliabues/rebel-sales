@@ -9,4 +9,12 @@ abstract final class Routes {
   static const clients = '/clientes';
   static const newClient = '/clientes/novo';
   static String editClient(String id) => '/clientes/editar/$id';
+
+  /// Fora da sessão.
+  static const starting = '/abrindo';
+  static const login = '/entrar';
+  static const ownerMismatch = '/aparelho-em-uso';
+
+  /// Dentro da sessão, quando o servidor a invalidou (aninhada na Início).
+  static const reauth = '/entrar-de-novo';
 }

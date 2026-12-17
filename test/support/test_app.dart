@@ -7,15 +7,24 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rebel_sales/core/app.dart';
 import 'package:rebel_sales/core/database/app_database.dart';
 import 'package:rebel_sales/core/database/database_provider.dart';
+import 'package:rebel_sales/features/auth/data/session_controller.dart';
+import 'package:rebel_sales/features/auth/domain/auth_gateway.dart';
+
+import 'fake_auth.dart';
 
 AppDatabase memoryDatabase() => AppDatabase(
   DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
 );
 
 /// Abre o app em tela de celular (360 × 760) com o banco em memória.
+///
+/// Por padrão o vendedor [seller] já está dentro; com [signedInAs] null o
+/// app abre no login. [auth] é o servidor de autenticação falso.
 Future<AppDatabase> pumpApp(
   WidgetTester tester, {
   List<Override> overrides = const [],
+  FakeAccount? signedInAs = seller,
+  AuthGateway? auth,
 }) async {
   tester.view.physicalSize = const Size(1080, 2280);
   tester.view.devicePixelRatio = 3;
@@ -23,14 +32,24 @@ Future<AppDatabase> pumpApp(
 
   final db = memoryDatabase();
   addTearDown(db.close);
-  await _start(tester, db, overrides);
+  if (signedInAs != null) await signInLocally(db, signedInAs);
+  await _start(tester, db, [
+    authGatewayProvider.overrideWithValue(auth ?? FakeAuthGateway()),
+    ...overrides,
+  ]);
   return db;
 }
 
 /// Fecha o app e abre de novo, com o mesmo banco.
-Future<void> restartApp(WidgetTester tester, AppDatabase db) async {
+Future<void> restartApp(
+  WidgetTester tester,
+  AppDatabase db, {
+  AuthGateway? auth,
+}) async {
   await tester.pumpWidget(const SizedBox());
-  await _start(tester, db);
+  await _start(tester, db, [
+    authGatewayProvider.overrideWithValue(auth ?? FakeAuthGateway()),
+  ]);
 }
 
 Future<void> _start(

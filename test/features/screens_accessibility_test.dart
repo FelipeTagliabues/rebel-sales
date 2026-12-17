@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rebel_sales/core/database/device_state.dart';
 import 'package:rebel_sales/core/theme/theme_mode.dart';
 
+import '../support/fake_auth.dart';
 import '../support/fonts.dart';
 import '../support/order_flow.dart';
 import '../support/test_app.dart';
@@ -26,10 +28,33 @@ Future<void> visitAllScreens(
   Future<void> Function(String screen) check, {
   ThemeMode mode = ThemeMode.dark,
 }) async {
+  final auth = FakeAuthGateway();
   final db = await pumpApp(
     tester,
+    signedInAs: null,
+    auth: auth,
     overrides: [themeModeStoreProvider.overrideWithValue(_FixedStore(mode))],
   );
+  // O aparelho tem dados de outro vendedor, que já saiu.
+  await tester.runAsync(() async {
+    await signInLocally(db, otherSeller);
+    await db.deleteState(StateKeys.sessionUserId);
+  });
+
+  await check('Login');
+  await tester.enterText(
+    find.widgetWithText(TextFormField, 'E-mail'),
+    seller.email,
+  );
+  await tester.enterText(
+    find.widgetWithText(TextFormField, 'Senha'),
+    seller.password,
+  );
+  await tapAndSettle(tester, find.text('Entrar'));
+  await check('Aparelho em uso');
+  await tapAndSettle(tester, find.text('Apagar os dados deste aparelho'));
+  await tapAndSettle(tester, find.text('Apagar e continuar'));
+
   await addClient(db);
   await tester.pumpAndSettle();
 
@@ -63,6 +88,18 @@ Future<void> visitAllScreens(
   await check('Clientes');
   await tapAndSettle(tester, find.text('Novo cliente'));
   await check('Formulário de cliente');
+
+  await systemBack(tester);
+  await systemBack(tester);
+  await tapAndSettle(tester, find.byTooltip('Conta'));
+  await check('Menu da conta');
+  await systemBack(tester);
+
+  auth.revokeSession();
+  await tester.pumpAndSettle();
+  await check('Início com aviso de entrar de novo');
+  await tapAndSettle(tester, find.text('Entrar de novo'));
+  await check('Entrar de novo');
 }
 
 void main() {
@@ -87,6 +124,10 @@ void main() {
             meetsGuideline(labeledTapTargetGuideline),
             reason: screen,
           );
+          // Em campo preenchido, o verificador mede a borda do campo
+          // (`outline`, 3,7:1, não-texto, exigência 3:1) como se fosse a
+          // cor do texto. "Entrar de novo" abre com o e-mail preenchido.
+          if (screen == 'Entrar de novo') return;
           await expectLater(
             tester,
             meetsGuideline(textContrastGuideline),

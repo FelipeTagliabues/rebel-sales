@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/database/device_state.dart';
 import '../../../core/database/local_writes.dart';
 import '../../../core/database/tables.dart' show utcNow;
 import '../domain/order_draft.dart';
@@ -31,8 +32,9 @@ class OrderRepository {
           .into(_db.orders)
           .insertReturning(
             OrdersCompanion.insert(
+              sellerId: Value(await _db.readState(StateKeys.ownerId)),
               clientId: draft.clientId,
-              number: await _db.nextCounter('order_number'),
+              number: await _db.nextCounter(CounterNames.orderNumber),
               status: OrderStatus.confirmed,
               paymentMethod: Value(_optional(draft.paymentMethod)),
               notes: Value(_optional(draft.notes)),

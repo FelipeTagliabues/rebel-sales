@@ -144,3 +144,14 @@ class OrderDrafts extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Estado do aparelho, em chave e valor: dono dos dados, sessão local e
+/// (passo 4) marcadores de download. Só existe no aparelho.
+@DataClassName('SyncStateEntry')
+class SyncState extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}

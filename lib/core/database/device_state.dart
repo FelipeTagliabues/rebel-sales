@@ -1,0 +1,120 @@
+import 'package:drift/drift.dart';
+
+import 'app_database.dart';
+
+/// Chaves da tabela `sync_state`.
+abstract final class StateKeys {
+  /// Usuário dono dos dados do aparelho. Fica mesmo depois de sair.
+  static const ownerId = 'owner_id';
+  static const ownerName = 'owner_name';
+  static const ownerEmail = 'owner_email';
+
+  /// Sessão local: presente enquanto o vendedor estiver dentro do app.
+  static const sessionUserId = 'session_user_id';
+
+  /// O servidor invalidou a sessão; é preciso entrar de novo para enviar.
+  static const serverSessionLost = 'server_session_lost';
+}
+
+/// Nomes dos contadores locais (ver `nextCounter`).
+abstract final class CounterNames {
+  static const orderNumber = 'order_number';
+  static const clientProtocol = 'client_protocol';
+}
+
+/// Dono dos dados e sessão local, guardados no próprio banco.
+extension DeviceState on AppDatabase {
+  Future<String?> readState(String key) async {
+    final row = await (select(
+      syncState,
+    )..where((s) => s.key.equals(key))).getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> writeState(String key, String value) => into(
+    syncState,
+  ).insertOnConflictUpdate(SyncStateCompanion.insert(key: key, value: value));
+
+  Future<void> deleteState(String key) =>
+      (delete(syncState)..where((s) => s.key.equals(key))).go();
+
+  /// Dono dos dados: o gravado no login ou, se não houver, o `seller_id` de
+  /// algum registro já no aparelho. Null num aparelho sem dono.
+  Future<String?> dataOwnerId() async {
+    final owner = await readState(StateKeys.ownerId);
+    if (owner != null) return owner;
+    final row = await customSelect(
+      'SELECT seller_id FROM clients WHERE seller_id IS NOT NULL '
+      'UNION ALL SELECT seller_id FROM orders WHERE seller_id IS NOT NULL '
+      'LIMIT 1',
+      readsFrom: {clients, orders},
+    ).getSingleOrNull();
+    return row?.read<String>('seller_id');
+  }
+
+  /// Linhas da `outbox` ainda não enviadas.
+  Future<int> pendingCount() async {
+    final count = outbox.id.count();
+    final query = selectOnly(outbox)..addColumns([count]);
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  /// Torna [userId] dono dos dados: preenche o `seller_id` vazio de clientes
+  /// e pedidos, também nas linhas da `outbox`, e retoma os contadores pelo
+  /// maior entre o local e o do servidor. Chamar só com o dono certo.
+  Future<void> claimDeviceData({
+    required String userId,
+    required String name,
+    required String email,
+    required int serverOrderNumber,
+    required int serverClientProtocol,
+  }) {
+    return transaction(() async {
+      await (update(clients)..where((c) => c.sellerId.isNull())).write(
+        ClientsCompanion(sellerId: Value(userId)),
+      );
+      await (update(orders)..where((o) => o.sellerId.isNull())).write(
+        OrdersCompanion(sellerId: Value(userId)),
+      );
+      await customUpdate(
+        r"UPDATE outbox SET payload = json_set(payload, '$.seller_id', ?) "
+        "WHERE entity IN ('clients', 'orders') "
+        r"AND json_extract(payload, '$.seller_id') IS NULL",
+        variables: [Variable.withString(userId)],
+        updates: {outbox},
+      );
+      await _raiseCounter(CounterNames.orderNumber, serverOrderNumber);
+      await _raiseCounter(CounterNames.clientProtocol, serverClientProtocol);
+      await writeState(StateKeys.ownerId, userId);
+      await writeState(StateKeys.ownerName, name);
+      await writeState(StateKeys.ownerEmail, email);
+      await writeState(StateKeys.sessionUserId, userId);
+      await deleteState(StateKeys.serverSessionLost);
+    });
+  }
+
+  Future<void> _raiseCounter(String name, int atLeast) async {
+    final current = await (select(
+      counters,
+    )..where((c) => c.name.equals(name))).getSingleOrNull();
+    if ((current?.value ?? 0) >= atLeast) return;
+    await into(counters).insertOnConflictUpdate(
+      CountersCompanion.insert(name: name, value: atLeast),
+    );
+  }
+
+  /// Apaga os dados do vendedor anterior: clientes, pedidos, rascunho,
+  /// `outbox`, contadores e estado. O catálogo fica. Única exclusão física
+  /// feita pelo app (decisão de 16/12/2026).
+  Future<void> eraseSellerData() {
+    return transaction(() async {
+      await delete(orderItems).go();
+      await delete(orders).go();
+      await delete(clients).go();
+      await delete(orderDrafts).go();
+      await delete(outbox).go();
+      await delete(counters).go();
+      await delete(syncState).go();
+    });
+  }
+}

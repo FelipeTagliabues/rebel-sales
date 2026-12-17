@@ -19,6 +19,7 @@ part 'app_database.g.dart';
     OrderDrafts,
     Outbox,
     Counters,
+    SyncState,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -38,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
   /// Mudou o esquema? Suba o número, escreva a migração e rode
   /// `drift_dev schema dump` e `schema generate` (ver CLAUDE.md).
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -49,6 +50,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await migrator.createTable(orderDrafts);
+      }
+      if (from < 4) {
+        await migrator.createTable(syncState);
       }
     },
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),

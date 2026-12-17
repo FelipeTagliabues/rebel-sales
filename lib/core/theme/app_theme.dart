@@ -178,7 +178,16 @@ abstract final class AppTheme {
         focusedErrorBorder: inputBorder(colors.error, AppSizes.focusBorder),
         disabledBorder: inputBorder(colors.outlineVariant),
         labelStyle: text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
-        floatingLabelStyle: text.bodyLarge?.copyWith(color: colors.primary),
+        // Destaque só no campo focado; preenchido sem foco fica neutro.
+        floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => text.bodyLarge!.copyWith(
+            color: states.contains(WidgetState.error)
+                ? colors.error
+                : states.contains(WidgetState.focused)
+                ? colors.primary
+                : colors.onSurfaceVariant,
+          ),
+        ),
         hintStyle: text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
         helperStyle: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
         errorStyle: text.bodySmall?.copyWith(color: colors.error),

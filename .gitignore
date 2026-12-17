@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Configuração do servidor (URL e chave pública). Modelo em config/supabase.example.json
+/config/supabase.json

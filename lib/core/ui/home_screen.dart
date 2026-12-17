@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/auth/ui/account_widgets.dart';
 import '../../features/clients/data/client_repository.dart';
 import '../../features/orders/data/order_repository.dart';
 import '../../features/orders/domain/order_draft.dart';
@@ -54,12 +55,14 @@ class HomeScreen extends ConsumerWidget {
             ),
             onPressed: ref.read(themeModeProvider.notifier).toggle,
           ),
+          const AccountMenuButton(),
         ],
       ),
       body: ContentWidth(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
+            const ReauthBanner(),
             SummaryHeader(
               title: 'Hoje',
               value: ready ? formatCents(stats.totalCents) : '—',

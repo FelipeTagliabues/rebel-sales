@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Login e sincronização com o servidor (também no APK de produção). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="Rebel Sales"
         android:name="${applicationName}"
