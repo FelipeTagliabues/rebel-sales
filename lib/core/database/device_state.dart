@@ -62,6 +62,18 @@ extension DeviceState on AppDatabase {
     return (await query.getSingle()).read(count) ?? 0;
   }
 
+  /// Registros (clientes e pedidos) na `outbox`, e quantos deles têm erro
+  /// permanente. Os itens vão junto com o pedido e não entram na conta.
+  Future<({int records, int permanent})> outboxRecordCounts() async {
+    final rows = await (select(
+      outbox,
+    )..where((o) => o.entity.isIn(['clients', 'orders']))).get();
+    return (
+      records: rows.length,
+      permanent: rows.where((r) => r.permanent).length,
+    );
+  }
+
   /// Hora da próxima nova tentativa de envio entre as linhas que ainda podem
   /// ser reenviadas; null se não há nenhuma marcada.
   Future<DateTime?> nextRetryAt() async {

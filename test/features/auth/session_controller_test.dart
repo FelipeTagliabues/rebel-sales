@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rebel_sales/core/database/app_database.dart';
@@ -185,6 +186,33 @@ void main() {
       expect(current(), isA<SignedIn>());
       expect(auth.signOutCalls, 0);
     });
+
+    test(
+      'sair apagando os dados só vale com tudo em erro permanente',
+      () async {
+        await start();
+        await signIn(seller);
+        final sent = await ClientRepository(db).create(clientInput);
+        await ClientRepository(db).create(clientInput);
+        await (db.update(db.outbox)..where((o) => o.recordId.equals(sent.id)))
+            .write(const OutboxCompanion(permanent: Value(true)));
+
+        // Ainda há um registro que pode ser enviado: recusa.
+        expect(await controller().discardDataAndSignOut(), isFalse);
+        expect(current(), isA<SignedIn>());
+        expect(await db.select(db.clients).get(), hasLength(2));
+
+        await db
+            .update(db.outbox)
+            .write(const OutboxCompanion(permanent: Value(true)));
+        expect(await controller().discardDataAndSignOut(), isTrue);
+        expect(current(), isA<SignedOut>());
+        expect(auth.signOutCalls, 1);
+        expect(await db.select(db.clients).get(), isEmpty);
+        expect(await db.pendingCount(), 0);
+        expect(await db.dataOwnerId(), isNull);
+      },
+    );
 
     test('com a outbox vazia, sai e lembra o e-mail', () async {
       await start();

@@ -142,6 +142,19 @@ class SessionController extends AsyncNotifier<SessionState> {
     return 0;
   }
 
+  /// Saída para quando tudo o que sobrou na `outbox` é erro permanente (o
+  /// servidor recusou os dados e reenviar não resolve): apaga os dados do
+  /// aparelho, inclusive o que não foi enviado, e sai. Recusa (devolve false)
+  /// se ainda houver o que possa ser enviado.
+  Future<bool> discardDataAndSignOut() async {
+    final counts = await _db.outboxRecordCounts();
+    if (counts.records != counts.permanent) return false;
+    await _gateway.signOut();
+    await _db.eraseSellerData();
+    state = AsyncData(await _readLocal());
+    return true;
+  }
+
   /// O servidor invalidou a sessão: o vendedor continua dentro, trabalhando
   /// no aparelho, mas precisa entrar de novo para enviar.
   Future<void> _onSessionRevoked() async {
