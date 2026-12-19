@@ -383,6 +383,7 @@ Estes itens ficam fora do MVP, mas o modelo de dados já guarda o que eles vão 
     - O que fazer com o cliente da rota que não comprou (por exemplo, marcar como "visitado sem pedido").
     - Se a entrega depende de um status do pedido (confirmado, entregue, não entregue). Hoje o pedido só pode estar confirmado ou cancelado.
     - Como as rotas se combinam com o filtro por cidade e com a tela de Separação (seção 4).
+- **App único com duas experiências, aprovação de cliente e rotas do vendedor:** ideia ainda não aprovada, registrada em `docs/ideias-futuras.md`. Não muda o MVP; será tratada depois do M3 e do M4.
 - **Dashboard de vendas:** por período, cidade, cliente, produto e vendedor.
 - **Vários vendedores,** cada um com a sua carteira de clientes.
 - **Modelo reaproveitável:** separar o que é do negócio (catálogo, campos do cliente) do que é genérico, para aplicar o app a outros negócios de venda por pedido.
