@@ -132,8 +132,8 @@ class OrderDetailScreen extends ConsumerWidget {
       SyncState.conflict =>
         'A administradora já alterou este pedido. Vale a versão dela; o seu '
             'envio foi recusado e nada foi mudado no servidor.',
-      SyncState.error when error != null => 'Erro no envio: $error',
       SyncState.sending => 'Enviando o pedido...',
+      SyncState.error || SyncState.pending => error,
       _ => null,
     };
   }

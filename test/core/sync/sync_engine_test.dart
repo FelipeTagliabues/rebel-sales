@@ -333,6 +333,10 @@ void main() {
     final left = await outbox();
     expect(left.where((e) => e.entity == 'orders').single.recordId, order.id);
     expect(left.where((e) => e.entity == 'orders').single.lastError, isNull);
+    expect(
+      await orders.watchSendError(order.id).first,
+      'Aguardando o cliente Mercado, que teve erro: 22001: dado inválido',
+    ); // Corrigido o cliente, o aviso some.    await clients.update(client.id, clientInput('Mercado'));    expect(await orders.watchSendError(order.id).first, isNull);
   });
 
   test('linha marcada como enviando por um app fechado é liberada', () async {

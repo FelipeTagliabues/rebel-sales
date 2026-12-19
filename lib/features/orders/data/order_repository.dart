@@ -200,20 +200,49 @@ class OrderRepository {
     );
   }
 
-  /// Último erro de envio do pedido ou de um item dele; null se não há.
-  Stream<String?> watchSendError(String orderId) {
+  /// Texto do erro de envio do pedido, pronto para a tela; null se não há.
+  ///
+  /// É o erro do próprio pedido ou de um item dele; senão, o erro permanente
+  /// do cliente de quem o pedido está esperando.
+  Stream<String?> watchSendError(String orderId) =>
+      _db.select(_db.outbox).watch().asyncMap((_) => _sendError(orderId));
+
+  Future<String?> _sendError(String orderId) async {
     final ownItems = _db.selectOnly(_db.orderItems)
       ..addColumns([_db.orderItems.id])
       ..where(_db.orderItems.orderId.equals(orderId));
-    final query = _db.select(_db.outbox)
-      ..where(
-        (o) =>
-            o.lastError.isNotNull() &
-            (o.recordId.equals(orderId) | o.recordId.isInQuery(ownItems)),
-      )
-      ..orderBy([(o) => OrderingTerm.desc(o.id)])
-      ..limit(1);
-    return query.watchSingleOrNull().map((e) => e?.lastError);
+    final own =
+        await (_db.select(_db.outbox)
+              ..where(
+                (o) =>
+                    o.lastError.isNotNull() &
+                    (o.recordId.equals(orderId) |
+                        o.recordId.isInQuery(ownItems)),
+              )
+              ..orderBy([(o) => OrderingTerm.desc(o.id)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (own != null) return 'Erro no envio: ${own.lastError}';
+
+    final order = await (_db.select(
+      _db.orders,
+    )..where((o) => o.id.equals(orderId))).getSingleOrNull();
+    if (order == null) return null;
+    final waiting =
+        await (_db.select(_db.outbox)..where(
+              (o) =>
+                  o.entity.equals('clients') &
+                  o.recordId.equals(order.clientId) &
+                  o.permanent.equals(true) &
+                  o.lastError.isNotNull(),
+            ))
+            .getSingleOrNull();
+    if (waiting == null) return null;
+    final client = await (_db.select(
+      _db.clients,
+    )..where((c) => c.id.equals(order.clientId))).getSingle();
+    return 'Aguardando o cliente ${client.businessName}, que teve erro: '
+        '${waiting.lastError}';
   }
 
   SimpleSelectStatement<$OrderItemsTable, OrderItem> _itemsQuery(String id) {
