@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/data/session_controller.dart';
 import '../database/database_provider.dart';
+import '../database/device_state.dart';
 import 'sync_engine.dart';
 import 'sync_gateway.dart';
 
@@ -39,8 +40,18 @@ class SyncRunner {
     if (_disposed) return;
     final db = _ref.read(databaseProvider);
     _outboxSub = db.select(db.outbox).watch().listen((_) => _schedule());
-    _timer = Timer.periodic(_interval, (_) => _schedule());
+    _timer = Timer.periodic(_interval, (_) => unawaited(tick()));
     _schedule();
+  }
+
+  /// Tique do relógio: só tenta enviar se houver linha na `outbox`. Devolve
+  /// se rodou um ciclo.
+  Future<bool> tick() async {
+    if (_disposed || await _ref.read(databaseProvider).pendingCount() == 0) {
+      return false;
+    }
+    await runNow();
+    return true;
   }
 
   void _schedule() {
