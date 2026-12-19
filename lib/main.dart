@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/app.dart';
 import 'core/config.dart';
+import 'core/sync/sync_gateway.dart';
+import 'core/sync/sync_runner.dart';
 import 'features/auth/data/session_controller.dart';
 import 'features/auth/data/supabase_auth_gateway.dart';
 
@@ -14,6 +16,7 @@ Future<void> main() async {
   // Sem configuração o app abre do mesmo jeito; o login explica o problema.
   // Não espera a rede: a sessão guardada é recuperada em segundo plano.
   Override? gateway;
+  Override? syncGateway;
   if (AppConfig.isConfigured) {
     final supabase = await Supabase.initialize(
       url: AppConfig.supabaseUrl,
@@ -22,7 +25,15 @@ Future<void> main() async {
     gateway = authGatewayProvider.overrideWithValue(
       SupabaseAuthGateway(supabase.client),
     );
+    syncGateway = syncGatewayProvider.overrideWithValue(
+      SupabaseSyncGateway(supabase.client),
+    );
   }
 
-  runApp(ProviderScope(overrides: [?gateway], child: const RebelSalesApp()));
+  runApp(
+    ProviderScope(
+      overrides: [?gateway, ?syncGateway],
+      child: const RebelSalesApp(),
+    ),
+  );
 }

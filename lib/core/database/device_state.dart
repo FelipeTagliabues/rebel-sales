@@ -118,3 +118,7 @@ extension DeviceState on AppDatabase {
     });
   }
 }
+
+/// Pedido cujo envio foi recusado porque a administradora já o alterou. Vale a
+/// versão do servidor; o aviso fica até o app baixar essa versão (passo 4).
+String conflictKey(String orderId) => 'conflict:$orderId';

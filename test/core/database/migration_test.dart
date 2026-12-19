@@ -11,13 +11,13 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  for (final from in [1, 2, 3]) {
-    test('migrar da versão $from para a 4 chega ao esquema esperado', () async {
+  for (final from in [1, 2, 3, 4]) {
+    test('migrar da versão $from para a 5 chega ao esquema esperado', () async {
       final connection = await verifier.startAt(from);
       final db = AppDatabase(connection);
       addTearDown(db.close);
 
-      await verifier.migrateAndValidate(db, 4);
+      await verifier.migrateAndValidate(db, 5);
     });
   }
 

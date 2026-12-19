@@ -75,6 +75,15 @@ class Outbox extends Table {
   TextColumn get payload => text()();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   TextColumn get lastError => text().nullable()();
+
+  /// Só tenta de novo a partir daqui (espera crescente). Vazio: já pode.
+  DateTimeColumn get nextAttemptAt => dateTime().nullable()();
+
+  /// Preenchido enquanto o envio está em curso: o pedido fica bloqueado.
+  DateTimeColumn get sendingSince => dateTime().nullable()();
+
+  /// O servidor rejeitou os dados: não tenta de novo até o registro mudar.
+  BoolColumn get permanent => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime().clientDefault(utcNow)();
 }
 

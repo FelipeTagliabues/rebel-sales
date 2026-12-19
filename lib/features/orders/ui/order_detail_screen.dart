@@ -61,6 +61,14 @@ class OrderDetailScreen extends ConsumerWidget {
                 children: orderStatusChips(summary),
               ),
             ),
+            if (_notice(
+                  summary,
+                  ref.watch(orderSendErrorProvider(orderId)).value,
+                )
+                case final notice?) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AppCard(child: Text(notice)),
+            ],
             const SectionHeader('Cliente'),
             ClientView(summary.client),
             SectionHeader('Itens (${items.length})'),
@@ -116,6 +124,18 @@ class OrderDetailScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Aviso sobre o envio, quando há o que o vendedor precisa saber.
+  String? _notice(OrderSummary summary, String? error) {
+    return switch (summary.syncState) {
+      SyncState.conflict =>
+        'A administradora já alterou este pedido. Vale a versão dela; o seu '
+            'envio foi recusado e nada foi mudado no servidor.',
+      SyncState.error when error != null => 'Erro no envio: $error',
+      SyncState.sending => 'Enviando o pedido...',
+      _ => null,
+    };
   }
 
   Future<void> _cancel(

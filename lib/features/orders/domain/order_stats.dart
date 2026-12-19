@@ -25,7 +25,10 @@ DayStats dayStats(List<OrderSummary> orders, DateTime now) {
   var total = 0;
   var pending = 0;
   for (final summary in orders) {
-    if (summary.syncState != SyncState.sent) pending++;
+    if (summary.syncState != SyncState.sent &&
+        summary.syncState != SyncState.conflict) {
+      pending++;
+    }
     if (summary.isCancelled) continue;
     final date = summary.order.orderedAt.toLocal();
     if (date.isBefore(today) || !date.isBefore(tomorrow)) continue;

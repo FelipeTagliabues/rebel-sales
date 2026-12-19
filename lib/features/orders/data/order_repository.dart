@@ -13,8 +13,15 @@ import '../domain/order_summary.dart';
 
 /// O vendedor tentou alterar um pedido cancelado ou já enviado.
 class OrderLockedException implements Exception {
+  OrderLockedException({this.sending = false});
+
+  /// O pedido está sendo enviado agora; em instantes dá para tentar de novo.
+  final bool sending;
+
   @override
-  String toString() => 'Este pedido não pode mais ser alterado no aparelho.';
+  String toString() => sending
+      ? 'Este pedido está sendo enviado. Tente de novo em instantes.'
+      : 'Este pedido não pode mais ser alterado no aparelho.';
 }
 
 /// Pedido, itens e `outbox` são sempre gravados na mesma transação.
@@ -155,12 +162,18 @@ class OrderRepository {
 
     final pending = inOutbox();
     final failed = inOutbox(_db.outbox.lastError.isNotNull());
+    final sending = inOutbox(_db.outbox.sendingSince.isNotNull());
+    final conflict = existsQuery(
+      _db.select(
+        _db.syncState,
+      )..where((s) => s.key.equalsExp(const Constant('conflict:') + orders.id)),
+    );
 
     final query =
         _db.select(orders).join([
             innerJoin(_db.clients, _db.clients.id.equalsExp(orders.clientId)),
           ])
-          ..addColumns([pending, failed])
+          ..addColumns([pending, failed, sending, conflict])
           ..where(orders.deletedAt.isNull())
           ..orderBy([
             OrderingTerm.desc(orders.orderedAt),
@@ -173,14 +186,34 @@ class OrderRepository {
           OrderSummary(
             row.readTable(orders),
             row.readTable(_db.clients),
-            row.read(failed)!
+            row.read(sending)!
+                ? SyncState.sending
+                : row.read(failed)!
                 ? SyncState.error
                 : row.read(pending)!
                 ? SyncState.pending
+                : row.read(conflict)!
+                ? SyncState.conflict
                 : SyncState.sent,
           ),
       ],
     );
+  }
+
+  /// Último erro de envio do pedido ou de um item dele; null se não há.
+  Stream<String?> watchSendError(String orderId) {
+    final ownItems = _db.selectOnly(_db.orderItems)
+      ..addColumns([_db.orderItems.id])
+      ..where(_db.orderItems.orderId.equals(orderId));
+    final query = _db.select(_db.outbox)
+      ..where(
+        (o) =>
+            o.lastError.isNotNull() &
+            (o.recordId.equals(orderId) | o.recordId.isInQuery(ownItems)),
+      )
+      ..orderBy([(o) => OrderingTerm.desc(o.id)])
+      ..limit(1);
+    return query.watchSingleOrNull().map((e) => e?.lastError);
   }
 
   SimpleSelectStatement<$OrderItemsTable, OrderItem> _itemsQuery(String id) {
@@ -234,6 +267,9 @@ class OrderRepository {
     if (order.status == OrderStatus.cancelled || queued.isEmpty) {
       throw OrderLockedException();
     }
+    if (queued.any((e) => e.sendingSince != null)) {
+      throw OrderLockedException(sending: true);
+    }
   }
 
   void _check(OrderDraft draft) {
@@ -258,6 +294,10 @@ final ordersProvider = StreamProvider<List<OrderSummary>>(
 
 final orderDraftProvider = StreamProvider<OrderDraft?>(
   (ref) => ref.watch(orderRepositoryProvider).watchDraft(),
+);
+
+final orderSendErrorProvider = StreamProvider.family<String?, String>(
+  (ref, orderId) => ref.watch(orderRepositoryProvider).watchSendError(orderId),
 );
 
 final orderItemsProvider = StreamProvider.family<List<OrderItem>, String>(
