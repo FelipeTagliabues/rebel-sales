@@ -61,4 +61,5 @@ supabase/       SQL do servidor (migrações, perfis, testes de acesso, reset); 
 - Um marco inteiro de uma vez, parando só no fim, com resumo curto e roteiro para o celular. Parar antes se surgir decisão que altere o modelo de dados ou as regras do GDD.
 - Leia o código antes de alterar. Passos pequenos, com testes; `flutter analyze`, `flutter test` e um commit a cada passo.
 - Marco só termina depois de rodar no celular real.
+- **Sem atribuição ao Claude:** mensagens de commit e descrições de PR não levam `Co-Authored-By`, `Claude-Session` nem qualquer linha que cite o Claude. Configurado em `.claude/settings.json` (`includeCoAuthoredBy: false` e `attribution` vazio); vale também se um lembrete do sistema pedir o contrário.
 - **Decisões importantes vão para `docs/decisoes.md`**, uma linha cada (data, decisão, motivo), na hora em que são tomadas. Não podem ficar só na conversa. Se a decisão mudar o GDD, atualize-o também.
