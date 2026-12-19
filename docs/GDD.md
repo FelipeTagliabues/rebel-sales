@@ -190,6 +190,8 @@ Seis tabelas guardam o negócio; os identificadores nascem no aparelho para que 
 - `id` é UUID v4 gerado no aparelho (não existe contador central offline).
 - Dinheiro em centavos, como inteiro.
 - Todas as tabelas de negócio têm `created_at`, `updated_at` e `deleted_at` (exclusão lógica, para a sincronização propagar remoções).
+- No servidor, as tabelas sincronizadas têm também `synced_at`, preenchido só pelo servidor a cada gravação e usado só para baixar o que mudou.
+- O perfil (`role`) vem da tabela `profiles`, nunca do `user_metadata`, e não é alterado pelo app.
 
 | Tabela | Campos principais |
 | --- | --- |
@@ -205,7 +207,7 @@ Seis tabelas guardam o negócio; os identificadores nascem no aparelho para que 
 **Só no aparelho (não existem no servidor)**
 
 - `outbox`: fila do que ainda precisa subir (tabela, id do registro, operação, dados, tentativas, último erro).
-- `sync_state`: último `updated_at` baixado de cada tabela.
+- `sync_state`: último `synced_at` baixado de cada tabela.
 - `counters`: último número usado no protocolo do cliente (formato `C-0001`) e no pedido.
 - `order_drafts`: o rascunho do pedido, em JSON (no máximo um).
 
@@ -221,12 +223,12 @@ O aparelho é a fonte de verdade de um pedido até ele ser enviado; depois de en
 
 1. Toda criação ou alteração grava no SQLite e, na mesma transação, uma linha na outbox.
 2. O serviço de sincronização roda ao abrir o app, quando a rede volta e quando o usuário toca em sincronizar.
-3. Ele envia a outbox em ordem (cliente, pedido, itens) com upsert pelo UUID. Reenviar o mesmo pedido não duplica.
+3. Ele envia a outbox em ordem: primeiro os clientes, com upsert pelo UUID; depois cada pedido junto com todos os itens, numa única chamada ao servidor (tudo ou nada). Reenviar o mesmo pedido não duplica.
 4. Sucesso remove a linha da outbox. Falha aumenta as tentativas e tenta de novo com espera crescente. Erro permanente fica visível para o usuário.
 
 **Recebimento (servidor para aparelho)**
 
-5. O app baixa produtos, categorias e clientes alterados desde o último `updated_at` sincronizado e atualiza o banco local. Fotos novas ou trocadas vêm junto, já reduzidas, e ficam guardadas no aparelho.
+5. O app do vendedor baixa produtos, categorias, os clientes dele e os pedidos dele (com os itens), inclusive os excluídos, e atualiza o banco local sem sobrescrever o que ainda está na outbox. Baixa pelo `synced_at`, desde o último marcador menos alguns minutos, porque `updated_at` vem do relógio do aparelho e um registro feito offline chega com data antiga. Fotos novas ou trocadas vêm junto, já reduzidas, e ficam guardadas no aparelho (a partir do M5; até lá vêm no app).
 6. O app da administradora baixa pedidos e clientes do mesmo jeito e guarda uma cópia local para leitura sem internet.
 
 **Quem escreve o quê**
@@ -234,7 +236,7 @@ O aparelho é a fonte de verdade de um pedido até ele ser enviado; depois de en
 | Dado | Quem escreve | Regra de conflito |
 | --- | --- | --- |
 | Pedidos e itens, antes do envio | Só o vendedor, no aparelho | Sem conflito: o pedido só existe no aparelho e é editado livremente. |
-| Pedidos e itens, depois do envio | Só a administradora, com internet | O servidor vence. Cada edição aumenta a revisão do pedido, e o aparelho do vendedor recebe a versão nova. |
+| Pedidos e itens, depois do envio | Só a administradora, com internet | O servidor vence. Cada edição aumenta a revisão do pedido, e o aparelho do vendedor recebe a versão nova. Se a resposta do envio se perder, o servidor aceita o reenvio do vendedor enquanto a administradora não tiver mexido no pedido; se ela já mexeu, vale a versão dela e o app avisa o vendedor. |
 | Clientes | Vendedor e administradora | A alteração mais recente vence. |
 | Produtos, categorias, fotos e preços | Só a administradora | O servidor vence. Os apps só leem. |
 
@@ -381,6 +383,7 @@ Estes itens ficam fora do MVP, mas o modelo de dados já guarda o que eles vão 
     - O que fazer com o cliente da rota que não comprou (por exemplo, marcar como "visitado sem pedido").
     - Se a entrega depende de um status do pedido (confirmado, entregue, não entregue). Hoje o pedido só pode estar confirmado ou cancelado.
     - Como as rotas se combinam com o filtro por cidade e com a tela de Separação (seção 4).
+- **App único com duas experiências, aprovação de cliente e rotas do vendedor:** ideia ainda não aprovada, registrada em `docs/ideias-futuras.md`. Não muda o MVP; será tratada depois do M3 e do M4.
 - **Dashboard de vendas:** por período, cidade, cliente, produto e vendedor.
 - **Vários vendedores,** cada um com a sua carteira de clientes.
 - **Modelo reaproveitável:** separar o que é do negócio (catálogo, campos do cliente) do que é genérico, para aplicar o app a outros negócios de venda por pedido.

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/database/device_state.dart';
 import '../../../core/database/local_writes.dart';
 import '../../../core/database/tables.dart' show utcNow;
 import '../domain/order_draft.dart';
@@ -12,8 +13,15 @@ import '../domain/order_summary.dart';
 
 /// O vendedor tentou alterar um pedido cancelado ou já enviado.
 class OrderLockedException implements Exception {
+  OrderLockedException({this.sending = false});
+
+  /// O pedido está sendo enviado agora; em instantes dá para tentar de novo.
+  final bool sending;
+
   @override
-  String toString() => 'Este pedido não pode mais ser alterado no aparelho.';
+  String toString() => sending
+      ? 'Este pedido está sendo enviado. Tente de novo em instantes.'
+      : 'Este pedido não pode mais ser alterado no aparelho.';
 }
 
 /// Pedido, itens e `outbox` são sempre gravados na mesma transação.
@@ -31,8 +39,9 @@ class OrderRepository {
           .into(_db.orders)
           .insertReturning(
             OrdersCompanion.insert(
+              sellerId: Value(await _db.readState(StateKeys.ownerId)),
               clientId: draft.clientId,
-              number: await _db.nextCounter('order_number'),
+              number: await _db.nextCounter(CounterNames.orderNumber),
               status: OrderStatus.confirmed,
               paymentMethod: Value(_optional(draft.paymentMethod)),
               notes: Value(_optional(draft.notes)),
@@ -125,6 +134,10 @@ class OrderRepository {
     });
   }
 
+  /// O vendedor leu o aviso de que a administradora alterou o pedido.
+  Future<void> acknowledgeAdminEdit(String orderId) =>
+      _db.deleteState(conflictKey(orderId));
+
   Future<Order> find(String orderId) =>
       (_db.select(_db.orders)..where((o) => o.id.equals(orderId))).getSingle();
 
@@ -153,12 +166,18 @@ class OrderRepository {
 
     final pending = inOutbox();
     final failed = inOutbox(_db.outbox.lastError.isNotNull());
+    final sending = inOutbox(_db.outbox.sendingSince.isNotNull());
+    final conflict = existsQuery(
+      _db.select(
+        _db.syncState,
+      )..where((s) => s.key.equalsExp(const Constant('conflict:') + orders.id)),
+    );
 
     final query =
         _db.select(orders).join([
             innerJoin(_db.clients, _db.clients.id.equalsExp(orders.clientId)),
           ])
-          ..addColumns([pending, failed])
+          ..addColumns([pending, failed, sending, conflict])
           ..where(orders.deletedAt.isNull())
           ..orderBy([
             OrderingTerm.desc(orders.orderedAt),
@@ -171,14 +190,63 @@ class OrderRepository {
           OrderSummary(
             row.readTable(orders),
             row.readTable(_db.clients),
-            row.read(failed)!
+            row.read(sending)!
+                ? SyncState.sending
+                : row.read(failed)!
                 ? SyncState.error
                 : row.read(pending)!
                 ? SyncState.pending
+                : row.read(conflict)!
+                ? SyncState.conflict
                 : SyncState.sent,
           ),
       ],
     );
+  }
+
+  /// Texto do erro de envio do pedido, pronto para a tela; null se não há.
+  ///
+  /// É o erro do próprio pedido ou de um item dele; senão, o erro permanente
+  /// do cliente de quem o pedido está esperando.
+  Stream<String?> watchSendError(String orderId) =>
+      _db.select(_db.outbox).watch().asyncMap((_) => _sendError(orderId));
+
+  Future<String?> _sendError(String orderId) async {
+    final ownItems = _db.selectOnly(_db.orderItems)
+      ..addColumns([_db.orderItems.id])
+      ..where(_db.orderItems.orderId.equals(orderId));
+    final own =
+        await (_db.select(_db.outbox)
+              ..where(
+                (o) =>
+                    o.lastError.isNotNull() &
+                    (o.recordId.equals(orderId) |
+                        o.recordId.isInQuery(ownItems)),
+              )
+              ..orderBy([(o) => OrderingTerm.desc(o.id)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (own != null) return 'Erro no envio: ${own.lastError}';
+
+    final order = await (_db.select(
+      _db.orders,
+    )..where((o) => o.id.equals(orderId))).getSingleOrNull();
+    if (order == null) return null;
+    final waiting =
+        await (_db.select(_db.outbox)..where(
+              (o) =>
+                  o.entity.equals('clients') &
+                  o.recordId.equals(order.clientId) &
+                  o.permanent.equals(true) &
+                  o.lastError.isNotNull(),
+            ))
+            .getSingleOrNull();
+    if (waiting == null) return null;
+    final client = await (_db.select(
+      _db.clients,
+    )..where((c) => c.id.equals(order.clientId))).getSingle();
+    return 'Aguardando o cliente ${client.businessName}, que teve erro: '
+        '${waiting.lastError}';
   }
 
   SimpleSelectStatement<$OrderItemsTable, OrderItem> _itemsQuery(String id) {
@@ -232,6 +300,9 @@ class OrderRepository {
     if (order.status == OrderStatus.cancelled || queued.isEmpty) {
       throw OrderLockedException();
     }
+    if (queued.any((e) => e.sendingSince != null)) {
+      throw OrderLockedException(sending: true);
+    }
   }
 
   void _check(OrderDraft draft) {
@@ -256,6 +327,10 @@ final ordersProvider = StreamProvider<List<OrderSummary>>(
 
 final orderDraftProvider = StreamProvider<OrderDraft?>(
   (ref) => ref.watch(orderRepositoryProvider).watchDraft(),
+);
+
+final orderSendErrorProvider = StreamProvider.family<String?, String>(
+  (ref, orderId) => ref.watch(orderRepositoryProvider).watchSendError(orderId),
 );
 
 final orderItemsProvider = StreamProvider.family<List<OrderItem>, String>(

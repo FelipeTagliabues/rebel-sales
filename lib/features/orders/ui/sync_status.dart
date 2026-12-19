@@ -5,7 +5,9 @@ import '../domain/order_summary.dart';
 
 String syncLabel(SyncState state) => switch (state) {
   SyncState.pending => 'Pendente de envio',
+  SyncState.sending => 'Enviando',
   SyncState.error => 'Erro no envio',
+  SyncState.conflict => 'Alterado pela administradora',
   SyncState.sent => 'Enviado',
 };
 
@@ -19,7 +21,9 @@ class SyncChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (tone, icon) = switch (state) {
       SyncState.pending => (StatusTone.neutral, Icons.cloud_upload_outlined),
+      SyncState.sending => (StatusTone.neutral, Icons.sync),
       SyncState.error => (StatusTone.negative, Icons.error_outline),
+      SyncState.conflict => (StatusTone.negative, Icons.report_outlined),
       SyncState.sent => (StatusTone.positive, Icons.cloud_done_outlined),
     };
     return StatusChip(label: syncLabel(state), tone: tone, icon: icon);

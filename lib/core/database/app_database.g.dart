@@ -3857,6 +3857,44 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxEntry> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _nextAttemptAtMeta = const VerificationMeta(
+    'nextAttemptAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> nextAttemptAt =
+      GeneratedColumn<DateTime>(
+        'next_attempt_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _sendingSinceMeta = const VerificationMeta(
+    'sendingSince',
+  );
+  @override
+  late final GeneratedColumn<DateTime> sendingSince = GeneratedColumn<DateTime>(
+    'sending_since',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _permanentMeta = const VerificationMeta(
+    'permanent',
+  );
+  @override
+  late final GeneratedColumn<bool> permanent = GeneratedColumn<bool>(
+    'permanent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("permanent" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3878,6 +3916,9 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxEntry> {
     payload,
     attempts,
     lastError,
+    nextAttemptAt,
+    sendingSince,
+    permanent,
     createdAt,
   ];
   @override
@@ -3931,6 +3972,30 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxEntry> {
         lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
       );
     }
+    if (data.containsKey('next_attempt_at')) {
+      context.handle(
+        _nextAttemptAtMeta,
+        nextAttemptAt.isAcceptableOrUnknown(
+          data['next_attempt_at']!,
+          _nextAttemptAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sending_since')) {
+      context.handle(
+        _sendingSinceMeta,
+        sendingSince.isAcceptableOrUnknown(
+          data['sending_since']!,
+          _sendingSinceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('permanent')) {
+      context.handle(
+        _permanentMeta,
+        permanent.isAcceptableOrUnknown(data['permanent']!, _permanentMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -3976,6 +4041,18 @@ class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxEntry> {
         DriftSqlType.string,
         data['${effectivePrefix}last_error'],
       ),
+      nextAttemptAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}next_attempt_at'],
+      ),
+      sendingSince: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}sending_since'],
+      ),
+      permanent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}permanent'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -4007,6 +4084,15 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
   final String payload;
   final int attempts;
   final String? lastError;
+
+  /// Só tenta de novo a partir daqui (espera crescente). Vazio: já pode.
+  final DateTime? nextAttemptAt;
+
+  /// Preenchido enquanto o envio está em curso: o pedido fica bloqueado.
+  final DateTime? sendingSince;
+
+  /// O servidor rejeitou os dados: não tenta de novo até o registro mudar.
+  final bool permanent;
   final DateTime createdAt;
   const OutboxEntry({
     required this.id,
@@ -4016,6 +4102,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     required this.payload,
     required this.attempts,
     this.lastError,
+    this.nextAttemptAt,
+    this.sendingSince,
+    required this.permanent,
     required this.createdAt,
   });
   @override
@@ -4034,6 +4123,13 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     if (!nullToAbsent || lastError != null) {
       map['last_error'] = Variable<String>(lastError);
     }
+    if (!nullToAbsent || nextAttemptAt != null) {
+      map['next_attempt_at'] = Variable<DateTime>(nextAttemptAt);
+    }
+    if (!nullToAbsent || sendingSince != null) {
+      map['sending_since'] = Variable<DateTime>(sendingSince);
+    }
+    map['permanent'] = Variable<bool>(permanent);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -4049,6 +4145,13 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       lastError: lastError == null && nullToAbsent
           ? const Value.absent()
           : Value(lastError),
+      nextAttemptAt: nextAttemptAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextAttemptAt),
+      sendingSince: sendingSince == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sendingSince),
+      permanent: Value(permanent),
       createdAt: Value(createdAt),
     );
   }
@@ -4068,6 +4171,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       payload: serializer.fromJson<String>(json['payload']),
       attempts: serializer.fromJson<int>(json['attempts']),
       lastError: serializer.fromJson<String?>(json['lastError']),
+      nextAttemptAt: serializer.fromJson<DateTime?>(json['nextAttemptAt']),
+      sendingSince: serializer.fromJson<DateTime?>(json['sendingSince']),
+      permanent: serializer.fromJson<bool>(json['permanent']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -4084,6 +4190,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       'payload': serializer.toJson<String>(payload),
       'attempts': serializer.toJson<int>(attempts),
       'lastError': serializer.toJson<String?>(lastError),
+      'nextAttemptAt': serializer.toJson<DateTime?>(nextAttemptAt),
+      'sendingSince': serializer.toJson<DateTime?>(sendingSince),
+      'permanent': serializer.toJson<bool>(permanent),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -4096,6 +4205,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     String? payload,
     int? attempts,
     Value<String?> lastError = const Value.absent(),
+    Value<DateTime?> nextAttemptAt = const Value.absent(),
+    Value<DateTime?> sendingSince = const Value.absent(),
+    bool? permanent,
     DateTime? createdAt,
   }) => OutboxEntry(
     id: id ?? this.id,
@@ -4105,6 +4217,11 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     payload: payload ?? this.payload,
     attempts: attempts ?? this.attempts,
     lastError: lastError.present ? lastError.value : this.lastError,
+    nextAttemptAt: nextAttemptAt.present
+        ? nextAttemptAt.value
+        : this.nextAttemptAt,
+    sendingSince: sendingSince.present ? sendingSince.value : this.sendingSince,
+    permanent: permanent ?? this.permanent,
     createdAt: createdAt ?? this.createdAt,
   );
   OutboxEntry copyWithCompanion(OutboxCompanion data) {
@@ -4116,6 +4233,13 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       payload: data.payload.present ? data.payload.value : this.payload,
       attempts: data.attempts.present ? data.attempts.value : this.attempts,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      nextAttemptAt: data.nextAttemptAt.present
+          ? data.nextAttemptAt.value
+          : this.nextAttemptAt,
+      sendingSince: data.sendingSince.present
+          ? data.sendingSince.value
+          : this.sendingSince,
+      permanent: data.permanent.present ? data.permanent.value : this.permanent,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -4130,6 +4254,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
           ..write('payload: $payload, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('sendingSince: $sendingSince, ')
+          ..write('permanent: $permanent, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4144,6 +4271,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     payload,
     attempts,
     lastError,
+    nextAttemptAt,
+    sendingSince,
+    permanent,
     createdAt,
   );
   @override
@@ -4157,6 +4287,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
           other.payload == this.payload &&
           other.attempts == this.attempts &&
           other.lastError == this.lastError &&
+          other.nextAttemptAt == this.nextAttemptAt &&
+          other.sendingSince == this.sendingSince &&
+          other.permanent == this.permanent &&
           other.createdAt == this.createdAt);
 }
 
@@ -4168,6 +4301,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
   final Value<String> payload;
   final Value<int> attempts;
   final Value<String?> lastError;
+  final Value<DateTime?> nextAttemptAt;
+  final Value<DateTime?> sendingSince;
+  final Value<bool> permanent;
   final Value<DateTime> createdAt;
   const OutboxCompanion({
     this.id = const Value.absent(),
@@ -4177,6 +4313,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
     this.payload = const Value.absent(),
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.sendingSince = const Value.absent(),
+    this.permanent = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   OutboxCompanion.insert({
@@ -4187,6 +4326,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
     required String payload,
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.sendingSince = const Value.absent(),
+    this.permanent = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : entity = Value(entity),
        recordId = Value(recordId),
@@ -4200,6 +4342,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
     Expression<String>? payload,
     Expression<int>? attempts,
     Expression<String>? lastError,
+    Expression<DateTime>? nextAttemptAt,
+    Expression<DateTime>? sendingSince,
+    Expression<bool>? permanent,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -4210,6 +4355,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
       if (payload != null) 'payload': payload,
       if (attempts != null) 'attempts': attempts,
       if (lastError != null) 'last_error': lastError,
+      if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
+      if (sendingSince != null) 'sending_since': sendingSince,
+      if (permanent != null) 'permanent': permanent,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -4222,6 +4370,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
     Value<String>? payload,
     Value<int>? attempts,
     Value<String?>? lastError,
+    Value<DateTime?>? nextAttemptAt,
+    Value<DateTime?>? sendingSince,
+    Value<bool>? permanent,
     Value<DateTime>? createdAt,
   }) {
     return OutboxCompanion(
@@ -4232,6 +4383,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
       payload: payload ?? this.payload,
       attempts: attempts ?? this.attempts,
       lastError: lastError ?? this.lastError,
+      nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
+      sendingSince: sendingSince ?? this.sendingSince,
+      permanent: permanent ?? this.permanent,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -4262,6 +4416,15 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
     if (lastError.present) {
       map['last_error'] = Variable<String>(lastError.value);
     }
+    if (nextAttemptAt.present) {
+      map['next_attempt_at'] = Variable<DateTime>(nextAttemptAt.value);
+    }
+    if (sendingSince.present) {
+      map['sending_since'] = Variable<DateTime>(sendingSince.value);
+    }
+    if (permanent.present) {
+      map['permanent'] = Variable<bool>(permanent.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -4278,6 +4441,9 @@ class OutboxCompanion extends UpdateCompanion<OutboxEntry> {
           ..write('payload: $payload, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('sendingSince: $sendingSince, ')
+          ..write('permanent: $permanent, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4491,6 +4657,214 @@ class CountersCompanion extends UpdateCompanion<Counter> {
   }
 }
 
+class $SyncStateTable extends SyncState
+    with TableInfo<$SyncStateTable, SyncStateEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncStateTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_state';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncStateEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  SyncStateEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncStateEntry(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncStateTable createAlias(String alias) {
+    return $SyncStateTable(attachedDatabase, alias);
+  }
+}
+
+class SyncStateEntry extends DataClass implements Insertable<SyncStateEntry> {
+  final String key;
+  final String value;
+  const SyncStateEntry({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  SyncStateCompanion toCompanion(bool nullToAbsent) {
+    return SyncStateCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory SyncStateEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncStateEntry(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  SyncStateEntry copyWith({String? key, String? value}) =>
+      SyncStateEntry(key: key ?? this.key, value: value ?? this.value);
+  SyncStateEntry copyWithCompanion(SyncStateCompanion data) {
+    return SyncStateEntry(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncStateEntry(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncStateEntry &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class SyncStateCompanion extends UpdateCompanion<SyncStateEntry> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const SyncStateCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncStateCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<SyncStateEntry> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncStateCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return SyncStateCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncStateCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4502,6 +4876,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $OrderDraftsTable orderDrafts = $OrderDraftsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $CountersTable counters = $CountersTable(this);
+  late final $SyncStateTable syncState = $SyncStateTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4515,6 +4890,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     orderDrafts,
     outbox,
     counters,
+    syncState,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -7151,6 +7527,9 @@ typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
   required String payload,
   Value<int> attempts,
   Value<String?> lastError,
+  Value<DateTime?> nextAttemptAt,
+  Value<DateTime?> sendingSince,
+  Value<bool> permanent,
   Value<DateTime> createdAt,
 });
 typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
@@ -7161,6 +7540,9 @@ typedef $$OutboxTableUpdateCompanionBuilder = OutboxCompanion Function({
   Value<String> payload,
   Value<int> attempts,
   Value<String?> lastError,
+  Value<DateTime?> nextAttemptAt,
+  Value<DateTime?> sendingSince,
+  Value<bool> permanent,
   Value<DateTime> createdAt,
 });
 
@@ -7206,6 +7588,21 @@ class $$OutboxTableFilterComposer
 
   ColumnFilters<String> get lastError => $composableBuilder(
     column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get sendingSince => $composableBuilder(
+    column: $table.sendingSince,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get permanent => $composableBuilder(
+    column: $table.permanent,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7259,6 +7656,21 @@ class $$OutboxTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get sendingSince => $composableBuilder(
+    column: $table.sendingSince,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get permanent => $composableBuilder(
+    column: $table.permanent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -7294,6 +7706,19 @@ class $$OutboxTableAnnotationComposer
 
   GeneratedColumn<String> get lastError =>
       $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get sendingSince => $composableBuilder(
+    column: $table.sendingSince,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get permanent =>
+      $composableBuilder(column: $table.permanent, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -7337,6 +7762,9 @@ class $$OutboxTableTableManager
                 Value<String> payload = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<DateTime?> nextAttemptAt = const Value.absent(),
+                Value<DateTime?> sendingSince = const Value.absent(),
+                Value<bool> permanent = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => OutboxCompanion(
                 id: id,
@@ -7346,6 +7774,9 @@ class $$OutboxTableTableManager
                 payload: payload,
                 attempts: attempts,
                 lastError: lastError,
+                nextAttemptAt: nextAttemptAt,
+                sendingSince: sendingSince,
+                permanent: permanent,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -7357,6 +7788,9 @@ class $$OutboxTableTableManager
                 required String payload,
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<DateTime?> nextAttemptAt = const Value.absent(),
+                Value<DateTime?> sendingSince = const Value.absent(),
+                Value<bool> permanent = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => OutboxCompanion.insert(
                 id: id,
@@ -7366,6 +7800,9 @@ class $$OutboxTableTableManager
                 payload: payload,
                 attempts: attempts,
                 lastError: lastError,
+                nextAttemptAt: nextAttemptAt,
+                sendingSince: sendingSince,
+                permanent: permanent,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -7538,6 +7975,146 @@ typedef $$CountersTableProcessedTableManager =
       Counter,
       PrefetchHooks Function()
     >;
+typedef $$SyncStateTableCreateCompanionBuilder = SyncStateCompanion Function({
+  required String key,
+  required String value,
+  Value<int> rowid,
+});
+typedef $$SyncStateTableUpdateCompanionBuilder = SyncStateCompanion Function({
+  Value<String> key,
+  Value<String> value,
+  Value<int> rowid,
+});
+
+class $$SyncStateTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncStateTable> {
+  $$SyncStateTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncStateTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncStateTable> {
+  $$SyncStateTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncStateTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncStateTable> {
+  $$SyncStateTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$SyncStateTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncStateTable,
+          SyncStateEntry,
+          $$SyncStateTableFilterComposer,
+          $$SyncStateTableOrderingComposer,
+          $$SyncStateTableAnnotationComposer,
+          $$SyncStateTableCreateCompanionBuilder,
+          $$SyncStateTableUpdateCompanionBuilder,
+          (
+            SyncStateEntry,
+            BaseReferences<_$AppDatabase, $SyncStateTable, SyncStateEntry>,
+          ),
+          SyncStateEntry,
+          PrefetchHooks Function()
+        > {
+  $$SyncStateTableTableManager(_$AppDatabase db, $SyncStateTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncStateTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncStateTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncStateTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => SyncStateCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback: ({
+            required String key,
+            required String value,
+            Value<int> rowid = const Value.absent(),
+          }) => SyncStateCompanion.insert(key: key, value: value, rowid: rowid),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncStateTable, SyncStateEntry>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncStateTable,
+                    SyncStateEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncStateTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncStateTable,
+      SyncStateEntry,
+      $$SyncStateTableFilterComposer,
+      $$SyncStateTableOrderingComposer,
+      $$SyncStateTableAnnotationComposer,
+      $$SyncStateTableCreateCompanionBuilder,
+      $$SyncStateTableUpdateCompanionBuilder,
+      (
+        SyncStateEntry,
+        BaseReferences<_$AppDatabase, $SyncStateTable, SyncStateEntry>,
+      ),
+      SyncStateEntry,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7558,4 +8135,6 @@ class $AppDatabaseManager {
       $$OutboxTableTableManager(_db, _db.outbox);
   $$CountersTableTableManager get counters =>
       $$CountersTableTableManager(_db, _db.counters);
+  $$SyncStateTableTableManager get syncState =>
+      $$SyncStateTableTableManager(_db, _db.syncState);
 }

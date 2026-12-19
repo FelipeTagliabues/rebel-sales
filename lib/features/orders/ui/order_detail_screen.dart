@@ -61,6 +61,30 @@ class OrderDetailScreen extends ConsumerWidget {
                 children: orderStatusChips(summary),
               ),
             ),
+            if (_notice(
+                  summary,
+                  ref.watch(orderSendErrorProvider(orderId)).value,
+                )
+                case final notice?) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    Text(notice),
+                    if (summary.syncState == SyncState.conflict)
+                      SecondaryButton(
+                        label: 'Entendi',
+                        icon: Icons.check,
+                        onPressed: () => ref
+                            .read(orderRepositoryProvider)
+                            .acknowledgeAdminEdit(order.id),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             const SectionHeader('Cliente'),
             ClientView(summary.client),
             SectionHeader('Itens (${items.length})'),
@@ -116,6 +140,18 @@ class OrderDetailScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Aviso sobre o envio, quando há o que o vendedor precisa saber.
+  String? _notice(OrderSummary summary, String? error) {
+    return switch (summary.syncState) {
+      SyncState.conflict =>
+        'A administradora alterou este pedido. Vale a versão dela, que é a '
+            'que aparece aqui; nenhuma alteração sua foi aceita depois disso.',
+      SyncState.sending => 'Enviando o pedido...',
+      SyncState.error || SyncState.pending => error,
+      _ => null,
+    };
   }
 
   Future<void> _cancel(

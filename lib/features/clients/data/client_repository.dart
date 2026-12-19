@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/database/device_state.dart';
 import '../../../core/database/local_writes.dart';
 import '../../../core/database/tables.dart' show utcNow;
 import '../../../core/format.dart';
@@ -31,11 +32,14 @@ class ClientRepository {
   Future<Client> create(ClientInput input) {
     _check(input);
     return _db.transaction(() async {
-      final number = await _db.nextCounter('client_protocol');
+      final number = await _db.nextCounter(CounterNames.clientProtocol);
       final client = await _db
           .into(_db.clients)
           .insertReturning(
-            _companion(input).copyWith(protocol: Value(formatProtocol(number))),
+            _companion(input).copyWith(
+              protocol: Value(formatProtocol(number)),
+              sellerId: Value(await _db.readState(StateKeys.ownerId)),
+            ),
           );
       await _db.enqueue('clients', client.id, client);
       return client;

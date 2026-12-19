@@ -5,7 +5,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rebel_sales/core/database/app_database.dart';
-import 'package:rebel_sales/features/catalog/data/seed_catalog.dart';
+
+import '../../support/seed_catalog.dart';
+
 import 'package:rebel_sales/features/catalog/ui/product_image.dart';
 
 void main() {

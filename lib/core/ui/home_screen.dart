@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/auth/ui/account_widgets.dart';
 import '../../features/clients/data/client_repository.dart';
 import '../../features/orders/data/order_repository.dart';
 import '../../features/orders/domain/order_draft.dart';
@@ -21,6 +22,7 @@ import 'buttons.dart';
 import 'responsive.dart';
 import 'section_header.dart';
 import 'summary_header.dart';
+import 'sync_card.dart';
 
 /// Resumo de hoje no topo, rascunho e últimos pedidos no meio,
 /// "Novo pedido" embaixo.
@@ -54,12 +56,14 @@ class HomeScreen extends ConsumerWidget {
             ),
             onPressed: ref.read(themeModeProvider.notifier).toggle,
           ),
+          const AccountMenuButton(),
         ],
       ),
       body: ContentWidth(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
+            const ReauthBanner(),
             SummaryHeader(
               title: 'Hoje',
               value: ready ? formatCents(stats.totalCents) : '—',
@@ -78,6 +82,8 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            const SizedBox(height: AppSpacing.xs),
+            const SyncCard(),
             if (draft != null) ...[
               const SectionHeader('Em andamento'),
               _DraftCard(

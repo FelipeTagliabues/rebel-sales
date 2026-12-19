@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rebel_sales/core/database/app_database.dart';
-import 'package:rebel_sales/features/catalog/data/seed_catalog.dart';
+
+import '../../support/seed_catalog.dart';
+
 import 'package:rebel_sales/features/clients/data/client_repository.dart';
 import 'package:rebel_sales/features/orders/data/order_repository.dart';
 import 'package:rebel_sales/features/orders/domain/order_draft.dart';

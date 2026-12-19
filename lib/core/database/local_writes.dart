@@ -37,6 +37,8 @@ extension LocalWrites on AppDatabase {
                 payload: Value(payload),
                 attempts: const Value(0),
                 lastError: const Value(null),
+                nextAttemptAt: const Value(null),
+                permanent: const Value(false),
               ),
             );
     if (updated > 0) return;

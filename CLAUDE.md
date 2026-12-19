@@ -23,14 +23,14 @@ Dependências entram no `pubspec.yaml` conforme o marco precisar.
 
 ```bash
 flutter pub get
-flutter run                          # celular com depuração USB
-flutter run -d windows               # interface da administradora
+flutter run --dart-define-from-file=config/supabase.json              # celular com depuração USB
+flutter run -d windows --dart-define-from-file=config/supabase.json   # interface da administradora
 flutter test
 flutter analyze
 dart run build_runner build          # código do Drift
 dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/      # a cada versão nova do esquema
 dart run drift_dev schema generate drift_schemas/ test/generated_migrations/             # para o teste de migração
-flutter build apk --release          # exige a keystore configurada
+flutter build apk --release --dart-define-from-file=config/supabase.json  # exige a keystore configurada
 ```
 
 ## Estrutura
@@ -39,6 +39,7 @@ flutter build apk --release          # exige a keystore configurada
 lib/core/       banco local, sincronização, tema, rotas, utilitários
 lib/features/   auth, catalog, clients, orders, admin (cada uma com data/, domain/, ui/)
 test/           espelha lib/; foco em cálculo de pedido e sincronização
+supabase/       SQL do servidor (migrações, perfis, testes de acesso, reset); o autor roda no SQL Editor
 ```
 
 ## Convenções
@@ -53,10 +54,12 @@ test/           espelha lib/; foco em cálculo de pedido e sincronização
 - **Protocolo do cliente e número do pedido:** sequenciais por vendedor, gerados no aparelho.
 - **Acesso:** garantido por RLS no banco, não só escondendo telas.
 - **Segredos:** keystore, senhas e chave secreta do servidor fora do repositório e do APK.
+- **Configuração do servidor:** `config/supabase.json` (fora do Git; modelo em `config/supabase.example.json`), passada com `--dart-define-from-file`.
 
 ## Forma de trabalho
 
 - Um marco inteiro de uma vez, parando só no fim, com resumo curto e roteiro para o celular. Parar antes se surgir decisão que altere o modelo de dados ou as regras do GDD.
 - Leia o código antes de alterar. Passos pequenos, com testes; `flutter analyze`, `flutter test` e um commit a cada passo.
 - Marco só termina depois de rodar no celular real.
+- **Sem atribuição ao Claude:** mensagens de commit e descrições de PR não levam `Co-Authored-By`, `Claude-Session` nem qualquer linha que cite o Claude. Configurado em `.claude/settings.json` (`includeCoAuthoredBy: false` e `attribution` vazio); vale também se um lembrete do sistema pedir o contrário.
 - **Decisões importantes vão para `docs/decisoes.md`**, uma linha cada (data, decisão, motivo), na hora em que são tomadas. Não podem ficar só na conversa. Se a decisão mudar o GDD, atualize-o também.
