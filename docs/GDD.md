@@ -277,8 +277,8 @@ O projeto avança em sete marcos, cada um rodando no celular antes do próximo, 
 | M0 · Fundação | VS Code, Flutter e Claude Code, repositório, projeto no servidor, app de teste no celular. |
 | M1 · Catálogo, clientes e banco local | SQLite com Drift, catálogo com categorias e fotos, cadastro de clientes, tudo offline. |
 | M2 · Pedido offline | Novo pedido em fardo ou unidade, preço editável, edição antes do envio, totais, cancelamento. |
-| M3 · Login e sincronização | Login, caixa de saída, envio e recebimento, regras de acesso, testes de sincronização. |
-| Portão | Um pedido criado sem internet chega ao servidor, sem duplicar. |
+| M3 · Login e sincronização — **concluído em 19/12/2026** | Login, caixa de saída, envio e recebimento, regras de acesso, testes de sincronização. |
+| Portão — **cumprido em 19/12/2026** | Um pedido criado sem internet chega ao servidor, sem duplicar. |
 | M4 · Comprovante e APK | PDF do pedido para WhatsApp, APK assinado, instalação no aparelho do vendedor. |
 | Portão | O vendedor instala o APK e registra um pedido real. |
 | M5 · App da administradora | Pedidos com filtro por cidade, separação de produtos, edição, catálogo, leitura offline, CSV. |
