@@ -22,6 +22,7 @@ import 'buttons.dart';
 import 'responsive.dart';
 import 'section_header.dart';
 import 'summary_header.dart';
+import 'sync_card.dart';
 
 /// Resumo de hoje no topo, rascunho e últimos pedidos no meio,
 /// "Novo pedido" embaixo.
@@ -81,6 +82,8 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            const SizedBox(height: AppSpacing.xs),
+            const SyncCard(),
             if (draft != null) ...[
               const SectionHeader('Em andamento'),
               _DraftCard(

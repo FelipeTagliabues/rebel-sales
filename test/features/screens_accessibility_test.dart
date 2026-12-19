@@ -80,6 +80,10 @@ Future<void> visitAllScreens(
   await systemBack(tester);
   await check('Início com pedido');
 
+  await tapAndSettle(tester, find.text('Ver detalhes'));
+  await check('Sincronização');
+  await systemBack(tester);
+
   await tapAndSettle(tester, find.text('Catálogo'));
   await check('Catálogo');
   await systemBack(tester);

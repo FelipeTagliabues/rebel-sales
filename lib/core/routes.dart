@@ -8,6 +8,7 @@ abstract final class Routes {
   static const catalog = '/catalogo';
   static const clients = '/clientes';
   static const newClient = '/clientes/novo';
+  static const sync = '/sincronizacao';
   static String editClient(String id) => '/clientes/editar/$id';
 
   /// Fora da sessão.

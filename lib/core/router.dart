@@ -14,6 +14,7 @@ import '../features/orders/ui/order_editor_screen.dart';
 import '../features/orders/ui/orders_screen.dart';
 import 'routes.dart';
 import 'ui/home_screen.dart';
+import 'ui/sync_screen.dart';
 
 export 'routes.dart';
 
@@ -86,6 +87,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'entrar-de-novo',
             builder: (context, state) => const LoginScreen(),
+          ),
+          GoRoute(
+            path: 'sincronizacao',
+            builder: (context, state) => const SyncScreen(),
           ),
           GoRoute(
             path: 'catalogo',
