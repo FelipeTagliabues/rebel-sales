@@ -12,6 +12,9 @@ abstract final class StateKeys {
   /// Sessão local: presente enquanto o vendedor estiver dentro do app.
   static const sessionUserId = 'session_user_id';
 
+  /// Quando a última sincronização (envio e download) terminou bem, em ISO UTC.
+  static const lastSyncAt = 'last_sync_at';
+
   /// O servidor invalidou a sessão; é preciso entrar de novo para enviar.
   static const serverSessionLost = 'server_session_lost';
 }
@@ -57,6 +60,18 @@ extension DeviceState on AppDatabase {
     final count = outbox.id.count();
     final query = selectOnly(outbox)..addColumns([count]);
     return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  /// Hora da próxima nova tentativa de envio entre as linhas que ainda podem
+  /// ser reenviadas; null se não há nenhuma marcada.
+  Future<DateTime?> nextRetryAt() async {
+    final next = outbox.nextAttemptAt.min();
+    final query = selectOnly(outbox)
+      ..addColumns([next])
+      ..where(
+        outbox.permanent.equals(false) & outbox.nextAttemptAt.isNotNull(),
+      );
+    return (await query.getSingle()).read(next)?.toUtc();
   }
 
   /// Torna [userId] dono dos dados: preenche o `seller_id` vazio de clientes

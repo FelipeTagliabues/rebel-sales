@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/data/session_controller.dart';
@@ -9,8 +11,8 @@ import 'download_engine.dart';
 import 'sync_engine.dart';
 import 'sync_gateway.dart';
 
-/// Servidor do envio. O `main` troca pelo Supabase quando há configuração;
-/// os testes trocam por um falso.
+/// Servidor do envio e do download. O `main` troca pelo Supabase quando há
+/// configuração; os testes trocam por um falso.
 final syncGatewayProvider = Provider<SyncGateway>(
   (ref) => const UnconfiguredSyncGateway(),
 );
@@ -27,47 +29,87 @@ final downloadEngineProvider = Provider<DownloadEngine>(
   ),
 );
 
-/// Dispara o envio: ao entrar, quando a `outbox` muda e de tempos em tempos
-/// (o que está em espera volta a ser tentado). Só roda com vendedor dentro,
-/// com sessão válida no servidor e com servidor configurado.
+/// DICA de rede: emite quando o sistema diz que há alguma conexão. Não prova
+/// que a internet funciona; uma falha de requisição continua valendo como
+/// estar offline. Os testes trocam por um `StreamController`.
+final connectivityHintProvider = Provider<Stream<void>>(
+  (ref) => Connectivity().onConnectivityChanged
+      .where((results) => results.any((r) => r != ConnectivityResult.none))
+      .map((_) {}),
+);
+
+/// Há um ciclo de sincronização em andamento (para o botão da Início).
+final syncActivityProvider = NotifierProvider<SyncActivity, bool>(
+  SyncActivity.new,
+);
+
+class SyncActivity extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool active) => state = active;
+}
+
+/// Quando sincronizar, sem gastar bateria à toa.
+///
+/// Nada de relógio batendo à toa: o envio é disparado por fatos.
+/// - **Envio:** a `outbox` mudou; a rede voltou (dica do sistema); o vendedor
+///   entrou; o botão "Sincronizar agora"; e uma única tentativa agendada para
+///   a hora da próxima nova tentativa da fila (nenhum timer se a fila está
+///   vazia ou só tem erro permanente).
+/// - **Download:** ao abrir o app, ao voltar para ele (no máximo a cada 2
+///   min), quando a rede volta, depois de um `conflict`, no botão e a cada
+///   15 min com o app aberto.
+///
+/// Só roda com vendedor dentro, sessão válida no servidor e servidor
+/// configurado.
 class SyncRunner {
   SyncRunner(this._ref);
 
-  static const _interval = Duration(seconds: 20);
-  static const _pullInterval = Duration(minutes: 5);
+  static const _pullInterval = Duration(minutes: 15);
+  static const _resumeSpacing = Duration(minutes: 2);
   static const _debounce = Duration(milliseconds: 400);
+  static const _networkDebounce = Duration(seconds: 1);
 
   final Ref _ref;
-  Timer? _timer;
   Timer? _pullTimer;
-  Timer? _pending;
+  Timer? _debounceTimer;
+  Timer? _networkTimer;
+  Timer? _retryTimer;
   StreamSubscription<Object?>? _outboxSub;
+  StreamSubscription<void>? _networkSub;
+  AppLifecycleListener? _lifecycle;
+  DateTime? _lastPull;
   bool _disposed = false;
 
   Future<void> start() async {
-    final engine = _ref.read(syncEngineProvider);
-    await engine.recoverInterrupted();
+    await _ref.read(syncEngineProvider).recoverInterrupted();
     if (_disposed) return;
     final db = _ref.read(databaseProvider);
-    _outboxSub = db.select(db.outbox).watch().listen((_) => _schedule());
-    _timer = Timer.periodic(_interval, (_) => unawaited(tick()));
+    _outboxSub = db.select(db.outbox).watch().listen((_) => _scheduleSend());
+    _networkSub = _ref.read(connectivityHintProvider).listen((_) {
+      _networkTimer?.cancel();
+      _networkTimer = Timer(
+        _networkDebounce,
+        () => unawaited(cycle(force: true)),
+      );
+    });
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_onResume()));
     _pullTimer = Timer.periodic(_pullInterval, (_) => unawaited(pullNow()));
     unawaited(cycle());
   }
 
-  /// Tique do relógio: só tenta enviar se houver linha na `outbox`. Devolve
-  /// se rodou um ciclo.
-  Future<bool> tick() async {
-    if (_disposed || await _ref.read(databaseProvider).pendingCount() == 0) {
-      return false;
-    }
-    await runNow();
-    return true;
+  void _scheduleSend() {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(_debounce, () => unawaited(runNow()));
   }
 
-  void _schedule() {
-    _pending?.cancel();
-    _pending = Timer(_debounce, () => unawaited(runNow()));
+  Future<void> _onResume() async {
+    final last = _lastPull;
+    if (last != null && DateTime.now().difference(last) < _resumeSpacing) {
+      return;
+    }
+    await cycle();
   }
 
   bool get _canSend {
@@ -75,43 +117,84 @@ class SyncRunner {
     return session is SignedIn && !session.needsReauth;
   }
 
-  /// Roda um ciclo agora. Se já houver um em andamento, nada acontece: a
-  /// mudança seguinte na `outbox` ou o próximo tique do relógio cobre o resto.
-  Future<void> runNow({bool force = false}) async {
-    if (_disposed || !_canSend) return;
+  /// Envia o que está na fila. Devolve null se não pôde rodar.
+  Future<SyncReport?> runNow({bool force = false}) async {
+    if (_disposed || !_canSend) return null;
     final report = await _ref.read(syncEngineProvider).run(force: force);
+    if (_disposed) return report;
     // Envio recusado por `conflict`: baixa já a versão do servidor.
     if (report.conflicts > 0) await pullNow();
+    await armRetry();
+    return report;
   }
 
-  /// Baixa o que mudou no servidor.
-  Future<void> pullNow() async {
-    if (_disposed || !_canSend) return;
-    await _ref.read(downloadEngineProvider).run();
+  /// Baixa o que mudou no servidor. Devolve null se não pôde rodar.
+  Future<DownloadReport?> pullNow() async {
+    if (_disposed || !_canSend) return null;
+    _lastPull = DateTime.now();
+    return _ref.read(downloadEngineProvider).run();
   }
 
-  /// Envia o que está na fila e depois baixa as novidades.
+  /// Envia o que está na fila e depois baixa as novidades. Guarda a hora da
+  /// última sincronização quando os dois deram certo.
   Future<void> cycle({bool force = false}) async {
-    await runNow(force: force);
-    await pullNow();
+    if (_disposed || !_canSend) return;
+    _ref.read(syncActivityProvider.notifier).set(true);
+    try {
+      final up = await runNow(force: force);
+      final down = await pullNow();
+      if (up == null || down == null || _disposed) return;
+      if (!up.offline && up.failed == 0 && !down.failed) {
+        await _ref
+            .read(databaseProvider)
+            .writeState(
+              StateKeys.lastSyncAt,
+              DateTime.now().toUtc().toIso8601String(),
+            );
+      }
+    } finally {
+      if (!_disposed) _ref.read(syncActivityProvider.notifier).set(false);
+    }
+  }
+
+  /// Botão "Sincronizar agora": ignora a espera crescente.
+  Future<void> syncNow() => cycle(force: true);
+
+  /// Agenda uma única tentativa para a hora da próxima nova tentativa da
+  /// fila. Sem nova tentativa marcada, não há timer.
+  Future<void> armRetry() async {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    if (_disposed) return;
+    final at = await _ref.read(databaseProvider).nextRetryAt();
+    if (at == null || _disposed) return;
+    final wait = at.difference(DateTime.now().toUtc());
+    _retryTimer = Timer(
+      wait < const Duration(seconds: 1) ? const Duration(seconds: 1) : wait,
+      () => unawaited(runNow()),
+    );
   }
 
   void dispose() {
     _disposed = true;
-    _timer?.cancel();
     _pullTimer?.cancel();
-    _pending?.cancel();
+    _debounceTimer?.cancel();
+    _networkTimer?.cancel();
+    _retryTimer?.cancel();
     unawaited(_outboxSub?.cancel());
+    unawaited(_networkSub?.cancel());
+    _lifecycle?.dispose();
   }
 }
 
-/// Liga o envio quando há servidor configurado. Observado pelo app.
+/// Liga o envio quando há servidor configurado. Observado pelo app; é `null`
+/// sem servidor (testes de tela, app sem configuração).
 final syncRunnerProvider = Provider<SyncRunner?>((ref) {
   if (ref.watch(syncGatewayProvider) is UnconfiguredSyncGateway) return null;
   final runner = SyncRunner(ref);
   ref.onDispose(runner.dispose);
   unawaited(runner.start());
-  // Entrar (ou entrar de novo depois de a sessão cair) tenta enviar já.
+  // Entrar (ou entrar de novo depois de a sessão cair) sincroniza já.
   ref.listen(sessionProvider, (_, _) => unawaited(runner.cycle()));
   return runner;
 });

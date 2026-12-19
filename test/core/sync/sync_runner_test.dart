@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rebel_sales/core/database/app_database.dart';
@@ -12,51 +15,121 @@ import '../../support/fake_auth.dart';
 import '../../support/fake_sync_server.dart';
 import '../../support/test_app.dart';
 
-final _runnerProvider = Provider(SyncRunner.new);
+const _input = ClientInput(
+  ownerName: 'Maria',
+  businessName: 'Mercado',
+  street: 'Rua A',
+  number: '10',
+  city: 'Campinas',
+  phone: '19999990000',
+);
+
+/// Espera a condição ficar verdadeira (tempo real, com limite).
+Future<void> eventually(Future<bool> Function() condition) async {
+  final end = DateTime.now().add(const Duration(seconds: 8));
+  while (!await condition()) {
+    if (DateTime.now().isAfter(end)) fail('a condição não chegou a valer');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+}
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late AppDatabase db;
   late FakeSyncServer server;
+  late StreamController<void> network;
   late ProviderContainer container;
 
   setUp(() async {
     db = memoryDatabase();
+    addTearDown(db.close);
     await signInLocally(db);
     server = FakeSyncServer();
+    network = StreamController<void>.broadcast();
     container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
         syncGatewayProvider.overrideWithValue(server),
+        connectivityHintProvider.overrideWithValue(network.stream),
       ],
     );
+    addTearDown(network.close);
     addTearDown(container.dispose);
     await container.read(sessionProvider.future); // vendedor dentro
-    addTearDown(db.close);
   });
 
-  test('o tique periódico não faz nada com a outbox vazia', () async {
-    final ran = await container.read(_runnerProvider).tick();
+  group('próxima nova tentativa', () {
+    test('sem linha na fila não há nada agendado', () async {
+      expect(await db.nextRetryAt(), isNull);
+    });
 
-    expect(ran, isFalse);
-    expect(server.calls, isEmpty);
+    test('só conta linha que ainda pode ser reenviada', () async {
+      final repo = ClientRepository(db);
+      final a = await repo.create(_input);
+      await repo.create(_input);
+      final soon = DateTime.utc(2026, 12, 19, 12, 0, 15);
+      await (db.update(db.outbox)..where((o) => o.recordId.equals(a.id))).write(
+        OutboxCompanion(nextAttemptAt: Value(soon)),
+      );
+      // Erro permanente não é reenviado: não agenda nada.
+      await (db.update(db.outbox)..where((o) => o.recordId.equals(a.id))).write(
+        const OutboxCompanion(permanent: Value(true)),
+      );
+      expect(await db.nextRetryAt(), isNull);
+
+      await (db.update(db.outbox)..where((o) => o.recordId.equals(a.id))).write(
+        const OutboxCompanion(permanent: Value(false)),
+      );
+      expect(await db.nextRetryAt(), soon);
+    });
   });
 
-  test('o tique periódico envia quando há linha na outbox', () async {
-    await ClientRepository(db).create(
-      const ClientInput(
-        ownerName: 'Maria',
-        businessName: 'Mercado',
-        street: 'Rua A',
-        number: '10',
-        city: 'Campinas',
-        phone: '19999990000',
-      ),
-    );
+  test(
+    'a rede voltando dispara o envio na hora, sem esperar a espera',
+    () async {
+      await ClientRepository(db).create(_input);
+      // O primeiro envio cai: fica com espera de 15 s.
+      server.failBefore.add(server.networkDown);
+      container.read(syncRunnerProvider);
 
-    final ran = await container.read(_runnerProvider).tick();
+      await eventually(() async => server.calls.isNotEmpty);
+      await eventually(() async => (await db.nextRetryAt()) != null);
+      expect(await db.pendingCount(), 1);
 
-    expect(ran, isTrue);
-    expect(server.clients, hasLength(1));
+      network.add(null); // o sistema avisa que há conexão
+
+      await eventually(() async => await db.pendingCount() == 0);
+      expect(server.clients, hasLength(1));
+    },
+  );
+
+  test('o botão sincronizar agora ignora a espera e guarda a hora', () async {
+    await ClientRepository(db).create(_input);
+    server.failBefore.add(server.networkDown);
+    final runner = container.read(syncRunnerProvider)!;
+    await eventually(() async => (await db.nextRetryAt()) != null);
+    expect(await db.readState(StateKeys.lastSyncAt), isNull);
+
+    await runner.syncNow();
+
     expect(await db.pendingCount(), 0);
+    expect(await db.readState(StateKeys.lastSyncAt), isNotNull);
+    expect(container.read(syncActivityProvider), isFalse);
+  });
+
+  test('falha de requisição continua sendo offline, mesmo com rede', () async {
+    await ClientRepository(db).create(_input);
+    // O servidor não responde, ainda que o sistema diga que há conexão.
+    server.onReceive = (_) async => throw server.networkDown;
+    final runner = container.read(syncRunnerProvider)!;
+    await eventually(() async => (await db.nextRetryAt()) != null);
+
+    network.add(null); // "há conexão", mas o servidor não responde
+    await eventually(() async => server.calls.length >= 2);
+    await runner.cycle(force: true);
+
+    expect(await db.pendingCount(), 1);
+    expect(await db.readState(StateKeys.lastSyncAt), isNull);
   });
 }
