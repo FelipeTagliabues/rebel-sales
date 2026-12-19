@@ -1,8 +1,9 @@
 import 'package:drift/drift.dart';
 
-import '../../../core/database/app_database.dart';
+import 'package:rebel_sales/core/database/app_database.dart';
 
-/// Catálogo fictício, até o catálogo real vir do servidor (M3).
+/// Catálogo fictício só para testes (o app baixa o catálogo do servidor; o
+/// mesmo catálogo está em supabase/setup/seed_catalog.sql).
 ///
 /// Os ids são fixos: rodar de novo não duplica nem desfaz alterações.
 /// Nada vai para a `outbox`, porque o catálogo não nasce no aparelho.

@@ -1,5 +1,5 @@
 -- Catálogo fictício, o mesmo que hoje vem embutido no app
--- (lib/features/catalog/data/seed_catalog.dart), com os mesmos ids.
+-- (test/support/seed_catalog.dart), com os mesmos ids.
 --
 -- As fotos continuam no app (assets/catalog/...) até o M5 (decisão 6).
 -- Até o M5 o catálogo real entra por SQL como este ou pelo Table Editor.

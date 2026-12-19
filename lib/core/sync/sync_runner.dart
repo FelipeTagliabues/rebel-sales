@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/auth/data/session_controller.dart';
 import '../database/database_provider.dart';
 import '../database/device_state.dart';
+import 'download_engine.dart';
 import 'sync_engine.dart';
 import 'sync_gateway.dart';
 
@@ -19,6 +20,13 @@ final syncEngineProvider = Provider<SyncEngine>(
       SyncEngine(ref.watch(databaseProvider), ref.watch(syncGatewayProvider)),
 );
 
+final downloadEngineProvider = Provider<DownloadEngine>(
+  (ref) => DownloadEngine(
+    ref.watch(databaseProvider),
+    ref.watch(syncGatewayProvider),
+  ),
+);
+
 /// Dispara o envio: ao entrar, quando a `outbox` muda e de tempos em tempos
 /// (o que está em espera volta a ser tentado). Só roda com vendedor dentro,
 /// com sessão válida no servidor e com servidor configurado.
@@ -26,10 +34,12 @@ class SyncRunner {
   SyncRunner(this._ref);
 
   static const _interval = Duration(seconds: 20);
+  static const _pullInterval = Duration(minutes: 5);
   static const _debounce = Duration(milliseconds: 400);
 
   final Ref _ref;
   Timer? _timer;
+  Timer? _pullTimer;
   Timer? _pending;
   StreamSubscription<Object?>? _outboxSub;
   bool _disposed = false;
@@ -41,7 +51,8 @@ class SyncRunner {
     final db = _ref.read(databaseProvider);
     _outboxSub = db.select(db.outbox).watch().listen((_) => _schedule());
     _timer = Timer.periodic(_interval, (_) => unawaited(tick()));
-    _schedule();
+    _pullTimer = Timer.periodic(_pullInterval, (_) => unawaited(pullNow()));
+    unawaited(cycle());
   }
 
   /// Tique do relógio: só tenta enviar se houver linha na `outbox`. Devolve
@@ -68,12 +79,27 @@ class SyncRunner {
   /// mudança seguinte na `outbox` ou o próximo tique do relógio cobre o resto.
   Future<void> runNow({bool force = false}) async {
     if (_disposed || !_canSend) return;
-    await _ref.read(syncEngineProvider).run(force: force);
+    final report = await _ref.read(syncEngineProvider).run(force: force);
+    // Envio recusado por `conflict`: baixa já a versão do servidor.
+    if (report.conflicts > 0) await pullNow();
+  }
+
+  /// Baixa o que mudou no servidor.
+  Future<void> pullNow() async {
+    if (_disposed || !_canSend) return;
+    await _ref.read(downloadEngineProvider).run();
+  }
+
+  /// Envia o que está na fila e depois baixa as novidades.
+  Future<void> cycle({bool force = false}) async {
+    await runNow(force: force);
+    await pullNow();
   }
 
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    _pullTimer?.cancel();
     _pending?.cancel();
     unawaited(_outboxSub?.cancel());
   }
@@ -86,6 +112,6 @@ final syncRunnerProvider = Provider<SyncRunner?>((ref) {
   ref.onDispose(runner.dispose);
   unawaited(runner.start());
   // Entrar (ou entrar de novo depois de a sessão cair) tenta enviar já.
-  ref.listen(sessionProvider, (_, _) => runner._schedule());
+  ref.listen(sessionProvider, (_, _) => unawaited(runner.cycle()));
   return runner;
 });

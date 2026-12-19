@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import '../database/app_database.dart';
 import '../database/device_state.dart';
 import '../database/local_writes.dart';
+import 'download_engine.dart' show refetchKey;
 import 'sync_errors.dart';
 import 'sync_gateway.dart';
 
@@ -218,6 +219,8 @@ class SyncEngine {
           conflictKey(conflictOrderId),
           _clock().toIso8601String(),
         );
+        // A versão do servidor vem no próximo download, sem olhar o marcador.
+        await _db.writeState(refetchKey(conflictOrderId), '1');
       }
       return removed;
     });

@@ -4,16 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/format.dart';
 import '../domain/catalog.dart';
-import 'seed_catalog.dart';
-
-final catalogSeedProvider = FutureProvider<void>(
-  (ref) => seedCatalog(ref.watch(databaseProvider)),
-);
 
 /// Produtos ativos e não excluídos, agrupados por categoria.
 final catalogProvider = StreamProvider<List<CatalogSection>>((ref) async* {
   final db = ref.watch(databaseProvider);
-  await ref.watch(catalogSeedProvider.future);
 
   final query =
       db.select(db.products).join([

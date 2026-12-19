@@ -134,6 +134,10 @@ class OrderRepository {
     });
   }
 
+  /// O vendedor leu o aviso de que a administradora alterou o pedido.
+  Future<void> acknowledgeAdminEdit(String orderId) =>
+      _db.deleteState(conflictKey(orderId));
+
   Future<Order> find(String orderId) =>
       (_db.select(_db.orders)..where((o) => o.id.equals(orderId))).getSingle();
 

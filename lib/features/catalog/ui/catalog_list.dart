@@ -52,6 +52,15 @@ class _CatalogListState extends ConsumerState<CatalogList> {
   }
 
   Widget _buildList(List<CatalogSection> sections) {
+    if (sections.isEmpty && _query.trim().isEmpty) {
+      return const EmptyState(
+        icon: Icons.cloud_download_outlined,
+        title: 'O catálogo ainda não chegou.',
+        message:
+            'Ele é baixado sozinho quando o aparelho tem internet. Confira '
+            'a conexão e espere um instante.',
+      );
+    }
     if (sections.isEmpty) {
       return const EmptyState(
         icon: Icons.search_off,

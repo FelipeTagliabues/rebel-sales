@@ -67,7 +67,23 @@ class OrderDetailScreen extends ConsumerWidget {
                 )
                 case final notice?) ...[
               const SizedBox(height: AppSpacing.sm),
-              AppCard(child: Text(notice)),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    Text(notice),
+                    if (summary.syncState == SyncState.conflict)
+                      SecondaryButton(
+                        label: 'Entendi',
+                        icon: Icons.check,
+                        onPressed: () => ref
+                            .read(orderRepositoryProvider)
+                            .acknowledgeAdminEdit(order.id),
+                      ),
+                  ],
+                ),
+              ),
             ],
             const SectionHeader('Cliente'),
             ClientView(summary.client),
@@ -130,8 +146,8 @@ class OrderDetailScreen extends ConsumerWidget {
   String? _notice(OrderSummary summary, String? error) {
     return switch (summary.syncState) {
       SyncState.conflict =>
-        'A administradora já alterou este pedido. Vale a versão dela; o seu '
-            'envio foi recusado e nada foi mudado no servidor.',
+        'A administradora alterou este pedido. Vale a versão dela, que é a '
+            'que aparece aqui; nenhuma alteração sua foi aceita depois disso.',
       SyncState.sending => 'Enviando o pedido...',
       SyncState.error || SyncState.pending => error,
       _ => null,

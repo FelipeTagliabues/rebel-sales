@@ -11,6 +11,7 @@ import 'package:rebel_sales/features/auth/data/session_controller.dart';
 import 'package:rebel_sales/features/auth/domain/auth_gateway.dart';
 
 import 'fake_auth.dart';
+import 'seed_catalog.dart';
 
 AppDatabase memoryDatabase() => AppDatabase(
   DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
@@ -25,6 +26,7 @@ Future<AppDatabase> pumpApp(
   List<Override> overrides = const [],
   FakeAccount? signedInAs = seller,
   AuthGateway? auth,
+  bool withCatalog = true,
 }) async {
   tester.view.physicalSize = const Size(1080, 2280);
   tester.view.devicePixelRatio = 3;
@@ -33,6 +35,7 @@ Future<AppDatabase> pumpApp(
   final db = memoryDatabase();
   addTearDown(db.close);
   if (signedInAs != null) await signInLocally(db, signedInAs);
+  if (withCatalog) await seedCatalog(db);
   await _start(tester, db, [
     authGatewayProvider.overrideWithValue(auth ?? FakeAuthGateway()),
     ...overrides,
