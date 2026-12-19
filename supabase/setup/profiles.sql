@@ -28,10 +28,11 @@ begin
         v_person.email;
     end if;
 
-    insert into public.profiles (id, name, role)
-    values (v_user_id, v_person.name, v_person.role)
+    insert into public.profiles (id, name, role, email)
+    values (v_user_id, v_person.name, v_person.role, lower(v_person.email))
     on conflict (id) do update
-      set name = excluded.name, role = excluded.role, updated_at = now();
+      set name = excluded.name, role = excluded.role, email = excluded.email,
+          updated_at = now();
   end loop;
 end;
 $$;
