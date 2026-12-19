@@ -128,7 +128,9 @@ class ReauthBanner extends ConsumerWidget {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton(
-                onPressed: () => context.go(Routes.reauth),
+                onPressed: () => context.go(
+                  session.isAdmin ? Routes.adminReauth : Routes.reauth,
+                ),
                 child: const Text('Entrar de novo'),
               ),
             ),

@@ -61,8 +61,8 @@ class SyncActivity extends Notifier<bool> {
 ///   min), quando a rede volta, depois de um `conflict`, no botão e a cada
 ///   15 min com o app aberto.
 ///
-/// Só roda com vendedor dentro, sessão válida no servidor e servidor
-/// configurado.
+/// Só roda com vendedor (nunca com a administradora) dentro, sessão válida
+/// no servidor e servidor configurado.
 class SyncRunner {
   SyncRunner(this._ref);
 
@@ -114,7 +114,9 @@ class SyncRunner {
 
   bool get _canSend {
     final session = _ref.read(sessionProvider).value;
-    return session is SignedIn && !session.needsReauth;
+    // Só o vendedor tem `outbox`: com a administradora dentro, nada sobe
+    // nem desce para o banco do aparelho.
+    return session is SignedIn && !session.isAdmin && !session.needsReauth;
   }
 
   /// Envia o que está na fila. Devolve null se não pôde rodar.

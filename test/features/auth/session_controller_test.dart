@@ -93,12 +93,47 @@ void main() {
     expect(await db.dataOwnerId(), isNull);
   });
 
-  test('a administradora não entra no app do vendedor', () async {
+  test('a administradora entra na área dela sem tomar posse do aparelho', () async {
     await start();
-    await expectLater(signIn(admin), failsWith(AuthFailureKind.notSeller));
+    await signIn(admin);
+    final session = current();
+    expect(session, isA<SignedIn>());
+    session as SignedIn;
+    expect(session.isAdmin, isTrue);
+    expect(session.name, admin.name);
+    expect(session.email, admin.email);
+    expect(await db.dataOwnerId(), isNull);
+  });
+
+  test('conta desativada não entra, e avisa', () async {
+    auth = FakeAuthGateway(
+      accounts: [
+        const FakeAccount(
+          id: 'seller-9',
+          name: 'Desativado',
+          email: 'off@exemplo.com',
+          active: false,
+        ),
+      ],
+    );
+    await start();
+    await expectLater(
+      controller().signIn(email: 'off@exemplo.com', password: 'senha'),
+      failsWith(AuthFailureKind.inactive),
+    );
     expect(current(), isA<SignedOut>());
     expect(auth.current, isNull);
-    expect(await db.dataOwnerId(), isNull);
+  });
+
+  test('vendedor depois da administradora vira dono dos dados', () async {
+    await start();
+    await signIn(admin);
+    expect(await controller().signOut(), 0);
+    await signIn(seller);
+    final session = current() as SignedIn;
+    expect(session.isAdmin, isFalse);
+    expect(session.name, seller.name);
+    expect(await db.dataOwnerId(), seller.id);
   });
 
   test('retoma os contadores do servidor no login', () async {

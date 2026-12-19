@@ -30,9 +30,13 @@ enum _Step { client, items, review }
 /// primeiro item, cada alteração vai para o rascunho, retomado na próxima vez.
 /// Edição: começa na revisão e não usa rascunho.
 class OrderEditorScreen extends ConsumerStatefulWidget {
-  const OrderEditorScreen({super.key, this.orderId});
+  const OrderEditorScreen({super.key, this.orderId, this.initialClientId});
 
   final String? orderId;
+
+  /// Pedido novo já com este cliente (vindo do checklist da rota). Se houver
+  /// rascunho, ele vence: nada se perde.
+  final String? initialClientId;
 
   @override
   ConsumerState<OrderEditorScreen> createState() => _OrderEditorScreenState();
@@ -88,8 +92,16 @@ class _OrderEditorScreenState extends ConsumerState<OrderEditorScreen> {
     final client = draft == null
         ? null
         : await ref.read(clientRepositoryProvider).find(draft.clientId);
+    final initialId = widget.initialClientId;
+    final initial = draft == null && initialId != null
+        ? await ref.read(clientRepositoryProvider).find(initialId)
+        : null;
     if (!mounted) return;
     setState(() {
+      if (initial != null) {
+        _client = initial;
+        _step = _Step.items;
+      }
       if (draft != null) {
         _hasDraft = true;
         _client = client;

@@ -68,6 +68,24 @@ void main() {
       expect(go(reauth, Routes.login), Routes.home);
     });
 
+    test('cada papel fica na sua área', () {
+      const adminIn = SignedIn(
+        userId: 'a',
+        name: 'A',
+        email: 'a@x',
+        role: UserRole.admin,
+      );
+      String? go(SignedIn s, String to) => sessionRedirect(AsyncData(s), to);
+
+      expect(go(adminIn, Routes.home), Routes.admin);
+      expect(go(adminIn, Routes.newOrder), Routes.admin);
+      expect(go(adminIn, Routes.login), Routes.admin);
+      expect(go(adminIn, Routes.adminOrders), isNull);
+      expect(go(adminIn, Routes.adminReauth), Routes.admin);
+      expect(go(signedIn, Routes.admin), Routes.home);
+      expect(go(signedIn, Routes.adminClients), Routes.home);
+    });
+
     test('lendo o banco, mostra a abertura', () {
       expect(
         sessionRedirect(const AsyncLoading<SessionState>(), Routes.home),

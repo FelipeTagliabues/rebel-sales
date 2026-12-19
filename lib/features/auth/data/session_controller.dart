@@ -59,28 +59,39 @@ class SessionController extends AsyncNotifier<SessionState> {
     }
     return SignedIn(
       userId: userId,
-      name: await db.readState(StateKeys.ownerName) ?? '',
-      email: await db.readState(StateKeys.ownerEmail) ?? '',
+      name:
+          await db.readState(StateKeys.sessionName) ??
+          await db.readState(StateKeys.ownerName) ??
+          '',
+      email:
+          await db.readState(StateKeys.sessionEmail) ??
+          await db.readState(StateKeys.ownerEmail) ??
+          '',
+      role: UserRole.parse(await db.readState(StateKeys.sessionRole)),
       needsReauth: await db.readState(StateKeys.serverSessionLost) != null,
     );
   }
 
   /// Entra com e-mail e senha. Lança [AuthFailure] com a mensagem para a tela.
   ///
-  /// Se o aparelho tiver dados de outro dono, o estado passa a
-  /// [OwnerMismatch] e nada é gravado até [eraseAndContinue] ou
-  /// [cancelLogin].
+  /// A experiência depende do papel em `profiles`: a administradora entra na
+  /// área dela sem tomar posse dos dados do aparelho. Para o vendedor, se o
+  /// aparelho tiver dados de outro dono, o estado passa a [OwnerMismatch] e
+  /// nada é gravado até [eraseAndContinue] ou [cancelLogin].
   Future<void> signIn({required String email, required String password}) async {
     final String userId;
     final Profile profile;
-    final ServerCounters counters;
+    ServerCounters? counters;
     try {
       userId = await _gateway.signIn(email: email, password: password);
       profile = await _gateway.myProfile();
-      if (!profile.isSeller) {
-        throw const AuthFailure(AuthFailureKind.notSeller);
+      if (!profile.active) {
+        throw const AuthFailure(AuthFailureKind.inactive);
       }
-      counters = await _gateway.myCounters();
+      if (!profile.isSeller && !profile.isAdmin) {
+        throw const AuthFailure(AuthFailureKind.noProfile);
+      }
+      if (profile.isSeller) counters = await _gateway.myCounters();
     } on AuthFailure catch (failure) {
       if (failure.kind != AuthFailureKind.invalidCredentials) {
         await _gateway.signOut();
@@ -88,7 +99,18 @@ class SessionController extends AsyncNotifier<SessionState> {
       rethrow;
     }
 
-    _pending = _PendingLogin(profile, email.trim(), counters);
+    if (profile.isAdmin) {
+      _pending = null;
+      await _db.startAdminSession(
+        userId: profile.id,
+        name: profile.name,
+        email: email.trim(),
+      );
+      state = AsyncData(await _readLocal());
+      return;
+    }
+
+    _pending = _PendingLogin(profile, email.trim(), counters!);
     final owner = await _db.dataOwnerId();
     if (owner != null && owner != userId) {
       state = AsyncData(
@@ -136,8 +158,7 @@ class SessionController extends AsyncNotifier<SessionState> {
     final pending = await _db.pendingCount();
     if (pending > 0) return pending;
     await _gateway.signOut();
-    await _db.deleteState(StateKeys.sessionUserId);
-    await _db.deleteState(StateKeys.serverSessionLost);
+    await _db.endSession();
     state = AsyncData(await _readLocal());
     return 0;
   }

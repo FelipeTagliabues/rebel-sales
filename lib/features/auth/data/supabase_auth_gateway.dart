@@ -37,18 +37,20 @@ class SupabaseAuthGateway implements AuthGateway {
       }
       final row = await _client
           .from('profiles')
-          .select('id, name, role')
+          .select('id, name, role, active, avatar_path')
           .eq('id', userId)
           .isFilter('deleted_at', null)
           .maybeSingle()
           .timeout(_timeout);
       if (row == null) {
-        throw const AuthFailure(AuthFailureKind.notSeller, 'sem perfil');
+        throw const AuthFailure(AuthFailureKind.noProfile, 'sem perfil');
       }
       return Profile(
         id: row['id'] as String,
         name: row['name'] as String,
         role: row['role'] as String,
+        active: row['active'] as bool? ?? true,
+        avatarPath: row['avatar_path'] as String?,
       );
     });
   }

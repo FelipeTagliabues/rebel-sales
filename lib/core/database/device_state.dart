@@ -9,8 +9,19 @@ abstract final class StateKeys {
   static const ownerName = 'owner_name';
   static const ownerEmail = 'owner_email';
 
-  /// Sessão local: presente enquanto o vendedor estiver dentro do app.
+  /// Sessão local: presente enquanto alguém estiver dentro do app.
   static const sessionUserId = 'session_user_id';
+
+  /// Papel (`seller` ou `admin`), nome e e-mail de quem está dentro. Sem o
+  /// papel (sessões de antes do M5), vale `seller`; sem nome e e-mail, os do
+  /// dono dos dados.
+  static const sessionRole = 'session_role';
+  static const sessionName = 'session_name';
+  static const sessionEmail = 'session_email';
+
+  /// Envio automático da `outbox` desligado neste aparelho (`'0'`). Ausente:
+  /// ligado, o padrão.
+  static const autoSendOff = 'auto_send_off';
 
   /// Quando a última sincronização (envio e download) terminou bem, em ISO UTC.
   static const lastSyncAt = 'last_sync_at';
@@ -116,7 +127,41 @@ extension DeviceState on AppDatabase {
       await writeState(StateKeys.ownerName, name);
       await writeState(StateKeys.ownerEmail, email);
       await writeState(StateKeys.sessionUserId, userId);
+      await writeState(StateKeys.sessionRole, 'seller');
+      await writeState(StateKeys.sessionName, name);
+      await writeState(StateKeys.sessionEmail, email);
       await deleteState(StateKeys.serverSessionLost);
+    });
+  }
+
+  /// Sessão local da administradora. Não toma posse dos dados do aparelho:
+  /// não mexe em `seller_id`, contadores nem no dono dos dados.
+  Future<void> startAdminSession({
+    required String userId,
+    required String name,
+    required String email,
+  }) {
+    return transaction(() async {
+      await writeState(StateKeys.sessionUserId, userId);
+      await writeState(StateKeys.sessionRole, 'admin');
+      await writeState(StateKeys.sessionName, name);
+      await writeState(StateKeys.sessionEmail, email);
+      await deleteState(StateKeys.serverSessionLost);
+    });
+  }
+
+  /// Encerra a sessão local (o dono dos dados continua gravado).
+  Future<void> endSession() {
+    return transaction(() async {
+      for (final key in [
+        StateKeys.sessionUserId,
+        StateKeys.sessionRole,
+        StateKeys.sessionName,
+        StateKeys.sessionEmail,
+        StateKeys.serverSessionLost,
+      ]) {
+        await deleteState(key);
+      }
     });
   }
 
