@@ -52,6 +52,17 @@ extension DeviceState on AppDatabase {
   Future<void> deleteState(String key) =>
       (delete(syncState)..where((s) => s.key.equals(key))).go();
 
+  /// Liga ou desliga o envio automático da `outbox` neste aparelho.
+  Future<void> setAutoSend(bool on) => on
+      ? deleteState(StateKeys.autoSendOff)
+      : writeState(StateKeys.autoSendOff, '0');
+
+  /// Envio automático ligado (o padrão), sempre atualizado.
+  Stream<bool> watchAutoSend() =>
+      (select(syncState)..where((s) => s.key.equals(StateKeys.autoSendOff)))
+          .watchSingleOrNull()
+          .map((row) => row == null);
+
   /// Dono dos dados: o gravado no login ou, se não houver, o `seller_id` de
   /// algum registro já no aparelho. Null num aparelho sem dono.
   Future<String?> dataOwnerId() async {

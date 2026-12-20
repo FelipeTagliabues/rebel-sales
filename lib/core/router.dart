@@ -20,6 +20,8 @@ import '../features/clients/ui/clients_screen.dart';
 import '../features/orders/ui/order_detail_screen.dart';
 import '../features/orders/ui/order_editor_screen.dart';
 import '../features/orders/ui/orders_screen.dart';
+import '../features/profile/ui/profile_screen.dart';
+import '../features/settings/ui/settings_screen.dart';
 import 'routes.dart';
 import 'ui/home_screen.dart';
 import 'ui/sync_screen.dart';
@@ -117,6 +119,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const SyncScreen(),
           ),
           GoRoute(
+            path: 'configuracoes',
+            builder: (context, state) => const SettingsScreen(),
+          ),
+          GoRoute(
+            path: 'perfil',
+            builder: (context, state) => const ProfileScreen(),
+          ),
+          GoRoute(
             path: 'catalogo',
             builder: (context, state) => const CatalogScreen(),
           ),
@@ -168,6 +178,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'mais',
                 builder: (context, state) => const AdminMoreScreen(),
+              ),
+              GoRoute(
+                path: 'perfil',
+                builder: (context, state) => const ProfileScreen(),
               ),
               GoRoute(
                 path: 'entrar-de-novo',

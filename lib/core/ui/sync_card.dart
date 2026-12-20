@@ -98,6 +98,7 @@ class SyncCard extends ConsumerWidget {
         spacing: AppSpacing.xs,
         children: [
           SyncChips(overview),
+          const SendPendingButton(),
           Text(
             lastSyncText(overview),
             style: theme.textTheme.bodySmall?.copyWith(
@@ -116,6 +117,57 @@ class SyncCard extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Botão destacado "Enviar pedidos pendentes (N)", dentro do cartão de
+/// sincronização da Início. Aparece só quando há o que enviar; com o envio
+/// automático desligado, avisa que os pedidos só saem por ele.
+class SendPendingButton extends ConsumerWidget {
+  const SendPendingButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final overview = ref.watch(syncOverviewProvider);
+    final runner = ref.watch(syncRunnerProvider);
+    if (overview.sendable == 0 && overview.sending == 0) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    final cycling = ref.watch(syncActivityProvider);
+    final busy = cycling || overview.sending > 0;
+    final orders = overview.sendableOrders;
+    final label = orders > 0
+        ? 'Enviar pedidos pendentes ($orders)'
+        : 'Enviar pendentes (${overview.sendable})';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.xxs,
+      children: [
+        FilledButton.icon(
+          onPressed: busy || runner == null
+              ? null
+              : () => runner.sendPendingNow(),
+          // Indicador girando só durante um ciclo; linha "enviando" que
+          // sobrou mostra ícone parado.
+          icon: cycling
+              ? const SizedBox.square(
+                  dimension: AppSizes.chipIcon,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(busy ? Icons.sync : Icons.cloud_upload_outlined),
+          label: Text(busy ? 'Enviando...' : label),
+        ),
+        if (!overview.autoSend)
+          Text(
+            'Envio automático desligado: os pedidos só saem do aparelho por '
+            'este botão.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+      ],
     );
   }
 }

@@ -119,9 +119,18 @@ class SyncRunner {
     return session is SignedIn && !session.isAdmin && !session.needsReauth;
   }
 
-  /// Envia o que está na fila. Devolve null se não pôde rodar.
-  Future<SyncReport?> runNow({bool force = false}) async {
+  /// Envio automático ligado neste aparelho (o padrão). Desligado, a fila só
+  /// sai pelos botões "Enviar pedidos pendentes" e "Sincronizar agora".
+  Future<bool> autoSendOn() async =>
+      await _ref.read(databaseProvider).readState(StateKeys.autoSendOff) ==
+      null;
+
+  /// Envia o que está na fila. Devolve null se não pôde rodar. Sem
+  /// [manual], respeita o envio automático desligado.
+  Future<SyncReport?> runNow({bool force = false, bool manual = false}) async {
     if (_disposed || !_canSend) return null;
+    if (!manual && !await autoSendOn()) return null;
+    if (_disposed) return null;
     final report = await _ref.read(syncEngineProvider).run(force: force);
     if (_disposed) return report;
     // Envio recusado por `conflict`: baixa já a versão do servidor.
@@ -137,13 +146,14 @@ class SyncRunner {
     return _ref.read(downloadEngineProvider).run();
   }
 
-  /// Envia o que está na fila e depois baixa as novidades. Guarda a hora da
-  /// última sincronização quando os dois deram certo.
-  Future<void> cycle({bool force = false}) async {
+  /// Envia o que está na fila (se o envio automático estiver ligado ou se for
+  /// [manual]) e depois baixa as novidades. Guarda a hora da última
+  /// sincronização quando envio e download deram certo.
+  Future<void> cycle({bool force = false, bool manual = false}) async {
     if (_disposed || !_canSend) return;
     _ref.read(syncActivityProvider.notifier).set(true);
     try {
-      final up = await runNow(force: force);
+      final up = await runNow(force: force, manual: manual);
       final down = await pullNow();
       if (up == null || down == null || _disposed) return;
       if (!up.offline && up.failed == 0 && !down.failed) {
@@ -159,8 +169,21 @@ class SyncRunner {
     }
   }
 
-  /// Botão "Sincronizar agora": ignora a espera crescente.
-  Future<void> syncNow() => cycle(force: true);
+  /// Botão "Sincronizar agora": envia (mesmo com o automático desligado),
+  /// ignorando a espera crescente, e baixa.
+  Future<void> syncNow() => cycle(force: true, manual: true);
+
+  /// Botão "Enviar pedidos pendentes": só o envio, já, ignorando a espera
+  /// crescente e o envio automático desligado.
+  Future<SyncReport?> sendPendingNow() async {
+    if (_disposed || !_canSend) return null;
+    _ref.read(syncActivityProvider.notifier).set(true);
+    try {
+      return await runNow(force: true, manual: true);
+    } finally {
+      if (!_disposed) _ref.read(syncActivityProvider.notifier).set(false);
+    }
+  }
 
   /// Agenda uma única tentativa para a hora da próxima nova tentativa da
   /// fila. Sem nova tentativa marcada, não há timer.

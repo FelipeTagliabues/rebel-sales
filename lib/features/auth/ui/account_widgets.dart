@@ -86,6 +86,25 @@ class AccountMenuButton extends ConsumerWidget {
         ),
         const PopupMenuDivider(),
         PopupMenuItem<void>(
+          onTap: () => context.push(
+            session.isAdmin ? Routes.adminProfile : Routes.profile,
+          ),
+          child: const ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.account_circle_outlined),
+            title: Text('Meu perfil'),
+          ),
+        ),
+        if (!session.isAdmin)
+          PopupMenuItem<void>(
+            onTap: () => context.push(Routes.settings),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.settings_outlined),
+              title: Text('Configurações'),
+            ),
+          ),
+        PopupMenuItem<void>(
           onTap: () => _signOut(context, ref),
           child: const ListTile(
             contentPadding: EdgeInsets.zero,

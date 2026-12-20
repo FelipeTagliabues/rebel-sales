@@ -132,4 +132,65 @@ void main() {
     expect(await db.pendingCount(), 1);
     expect(await db.readState(StateKeys.lastSyncAt), isNull);
   });
+
+  group('envio automático desligado', () {
+    test('a fila não sai sozinha; o botão envia', () async {
+      await db.setAutoSend(false);
+      await ClientRepository(db).create(_input);
+      final runner = container.read(syncRunnerProvider)!;
+
+      network.add(null); // nem a rede voltando dispara o envio
+      await runner.cycle(force: true); // só baixa
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(server.calls, isEmpty);
+      expect(await db.pendingCount(), 1);
+
+      final report = await runner.sendPendingNow();
+      expect(report?.sent, 1);
+      expect(await db.pendingCount(), 0);
+      expect(server.clients, hasLength(1));
+      expect(container.read(syncActivityProvider), isFalse);
+    });
+
+    test('"Sincronizar agora" também envia', () async {
+      await db.setAutoSend(false);
+      await ClientRepository(db).create(_input);
+      final runner = container.read(syncRunnerProvider)!;
+      // Deixa o primeiro ciclo (só download) terminar.
+      await eventually(() async => server.fetches.isNotEmpty);
+      await eventually(() async => !container.read(syncActivityProvider));
+
+      await runner.syncNow();
+      await eventually(() async => await db.pendingCount() == 0);
+      expect(server.clients, hasLength(1));
+    });
+
+    test('religar volta ao envio automático', () async {
+      await db.setAutoSend(false);
+      expect(await db.watchAutoSend().first, isFalse);
+      await db.setAutoSend(true);
+      expect(await db.watchAutoSend().first, isTrue);
+      await ClientRepository(db).create(_input);
+      container.read(syncRunnerProvider);
+      await eventually(() async => await db.pendingCount() == 0);
+    });
+  });
+
+  test('com a administradora dentro nada é enviado', () async {
+    await db.endSession();
+    await db.startAdminSession(
+      userId: admin.id,
+      name: admin.name,
+      email: admin.email,
+    );
+    container.invalidate(sessionProvider);
+    await container.read(sessionProvider.future);
+    await ClientRepository(db).create(_input);
+    final runner = container.read(syncRunnerProvider)!;
+
+    expect(await runner.sendPendingNow(), isNull);
+    await runner.syncNow();
+    expect(server.calls, isEmpty);
+    expect(server.fetches, isEmpty);
+  });
 }
