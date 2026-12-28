@@ -156,7 +156,8 @@ class RouteChange {
       'route_removed' => 'Excluiu a rota ${details ?? ''}',
       'route_restored' => 'Restaurou a rota ${details ?? ''}',
       'client_added' => 'Incluiu $who na posição ${toPosition ?? '?'}',
-      'client_removed' => 'Tirou $who (estava na posição ${fromPosition ?? '?'})',
+      'client_removed' =>
+        'Tirou $who (estava na posição ${fromPosition ?? '?'})',
       'client_moved' =>
         'Moveu $who da posição ${fromPosition ?? '?'} para a '
             '${toPosition ?? '?'}',

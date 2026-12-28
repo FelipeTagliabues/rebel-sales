@@ -99,7 +99,7 @@ final syncOverviewProvider = Provider<SyncOverview>((ref) {
   );
 });
 
-bool _isRecord(OutboxEntry e) => e.entity == 'clients' || e.entity == 'orders';
+bool _isRecord(OutboxEntry e) => recordEntities.contains(e.entity);
 
 /// Um registro com problema no envio, para a tela de detalhes.
 class SyncIssue {
@@ -151,6 +151,13 @@ Future<List<SyncIssue>> describeSyncIssues(AppDatabase db) async {
     if (row.entity == 'clients') {
       title = 'Cliente ${payload['business_name']}';
       route = Routes.editClient(row.recordId);
+    } else if (row.entity == 'routes') {
+      title = 'Rota ${payload['name']}';
+      route = Routes.route;
+    } else if (row.entity == 'route_stops') {
+      title =
+          'Rota: parada de ${await clientName(payload['client_id'] as String)}';
+      route = Routes.route;
     } else {
       final clientId = payload['client_id'] as String;
       final name = await clientName(clientId);

@@ -13,6 +13,7 @@ import 'package:rebel_sales/features/clients/domain/client_input.dart';
 import 'package:rebel_sales/features/orders/data/order_repository.dart';
 import 'package:rebel_sales/features/orders/domain/order_draft.dart';
 import 'package:rebel_sales/features/orders/domain/order_summary.dart';
+import 'package:rebel_sales/features/routes/data/route_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../support/fake_auth.dart';
@@ -338,7 +339,11 @@ void main() {
     expect(
       await orders.watchSendError(order.id).first,
       'Aguardando o cliente Mercado, que teve erro: 22001: dado inválido',
-    ); // Corrigido o cliente, o aviso some.    await clients.update(client.id, clientInput('Mercado'));    expect(await orders.watchSendError(order.id).first, isNull);
+    );
+
+    // Corrigido o cliente, o aviso some.
+    await clients.update(client.id, clientInput('Mercado'));
+    expect(await orders.watchSendError(order.id).first, isNull);
   });
 
   test('linha marcada como enviando por um app fechado é liberada', () async {
@@ -353,5 +358,73 @@ void main() {
     await engine.recoverInterrupted();
     await engine.run();
     expect(await outbox(), isEmpty);
+  });
+
+  group('rotas', () {
+    late RouteRepository routes;
+
+    setUp(() => routes = RouteRepository(db));
+
+    test('envia cliente, rota e parada nessa ordem', () async {
+      final route = await routes.createRoute(1, 'Bauru');
+      await routes.addStop(route.id, client.id);
+      final stop = await db.select(db.routeStops).getSingle();
+
+      await engine.run();
+
+      expect(server.calls, [
+        'client:${client.id}',
+        'route:${route.id}',
+        'stop:${stop.id}',
+      ]);
+      expect(await outbox(), isEmpty);
+      expect(server.tables['route_stops']![stop.id]!['route_id'], route.id);
+      // O status do cliente é do servidor: vendedor cria pendente.
+      expect(server.clients[client.id]!['status'], 'pending');
+    });
+
+    test('parada espera a rota que falhou, e sobe depois', () async {
+      final route = await routes.createRoute(1, 'Bauru');
+      await routes.addStop(route.id, client.id);
+      final stop = await db.select(db.routeStops).getSingle();
+      server.onReceive = (call) async {
+        if (call.startsWith('route:')) {
+          server.onReceive = null;
+          throw server.networkDown;
+        }
+      };
+
+      await engine.run();
+      expect(server.calls, ['client:${client.id}', 'route:${route.id}']);
+      expect(server.tables['route_stops'], isEmpty);
+
+      await engine.run(force: true);
+      expect(server.calls.last, 'stop:${stop.id}');
+      expect(await outbox(), isEmpty);
+    });
+
+    test('mudança na ordem reenvia a parada sem duplicar', () async {
+      final route = await routes.createRoute(1, 'Bauru');
+      final other = await clients.create(clientInput('Padaria'));
+      await routes.addStop(route.id, client.id);
+      await routes.addStop(route.id, other.id);
+      await engine.run();
+
+      final stops = await db.select(db.routeStops).get();
+      final last = stops.firstWhere((s) => s.clientId == other.id);
+      await routes.moveStop(route.id, last.id, 0);
+      await engine.run();
+
+      expect(server.tables['route_stops'], hasLength(2));
+      expect(
+        server.tables['route_stops']![last.id]!['position'] as int,
+        lessThan(
+          server.tables['route_stops']!.values.firstWhere(
+                (s) => s['client_id'] == client.id,
+              )['position']
+              as int,
+        ),
+      );
+    });
   });
 }

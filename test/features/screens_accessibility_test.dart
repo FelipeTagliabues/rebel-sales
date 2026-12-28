@@ -80,8 +80,17 @@ Future<void> visitAllScreens(
   await systemBack(tester);
   await check('Início com pedido');
 
+  await tester.ensureVisible(find.text('Ver detalhes'));
+  await tester.pumpAndSettle();
   await tapAndSettle(tester, find.text('Ver detalhes'));
   await check('Sincronização');
+  await systemBack(tester);
+  // Volta ao topo da Início (o aviso de entrar de novo fica lá).
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+  await tester.pumpAndSettle();
+
+  await tapAndSettle(tester, find.byTooltip('Minha rota'));
+  await check('Minha rota sem rota');
   await systemBack(tester);
 
   await tapAndSettle(tester, find.text('Catálogo'));

@@ -12,6 +12,8 @@ class FakeSyncServer implements SyncGateway {
     'clients': {},
     'orders': {},
     'order_items': {},
+    'routes': {},
+    'route_stops': {},
   };
 
   Map<String, Map<String, Object?>> get clients => tables['clients']!;
@@ -88,9 +90,34 @@ class FakeSyncServer implements SyncGateway {
   }
 
   @override
-  Future<void> upsertClient(Map<String, Object?> row) async {
-    await _receive('client:${row['id']}');
-    put('clients', row);
+  Future<void> upsertRow(String table, Map<String, Object?> row) async {
+    final id = row['id']! as String;
+    final prefix = switch (table) {
+      'clients' => 'client',
+      'routes' => 'route',
+      'route_stops' => 'stop',
+      _ => table,
+    };
+    await _receive('$prefix:$id');
+    if (table == 'clients') {
+      // Como o gatilho do servidor: o vendedor não decide o status.
+      final current = clients[id];
+      put('clients', {
+        ...row,
+        'status': current?['status'] ?? 'pending',
+        'merged_into': current?['merged_into'],
+      });
+    } else {
+      if (table == 'route_stops' &&
+          (!tables['routes']!.containsKey(row['route_id']) ||
+              !clients.containsKey(row['client_id']))) {
+        throw const PostgrestException(
+          message: 'rota ou cliente não encontrado',
+          code: '23503',
+        );
+      }
+      put(table, row);
+    }
     _maybeLoseResponse();
   }
 

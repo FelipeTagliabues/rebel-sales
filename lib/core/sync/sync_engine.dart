@@ -94,16 +94,35 @@ class SyncEngine {
         e.sendingSince == null &&
         (force || e.nextAttemptAt == null || !e.nextAttemptAt!.isAfter(now));
 
-    // 1. Clientes.
-    final clientRows =
-        await (_db.select(_db.outbox)
-              ..where((o) => o.entity.equals('clients'))
-              ..orderBy([(o) => OrderingTerm.asc(o.id)]))
-            .get();
-    for (final entry in clientRows.where(due)) {
-      final step = await _sendClient(entry);
-      report = _add(report, step);
-      if (step.offline) return report;
+    // 1. Clientes, rotas e paradas de rota, nessa ordem (cada uma aponta para
+    // as anteriores). A parada espera se a rota ou o cliente dela ainda não
+    // subiu.
+    for (final table in rowTables) {
+      final rows =
+          await (_db.select(_db.outbox)
+                ..where((o) => o.entity.equals(table))
+                ..orderBy([(o) => OrderingTerm.asc(o.id)]))
+              .get();
+      final waitingParents = table == 'route_stops'
+          ? {
+              for (final e in await (_db.select(
+                _db.outbox,
+              )..where((o) => o.entity.isIn(['clients', 'routes']))).get())
+                e.recordId,
+            }
+          : const <String>{};
+      for (final entry in rows.where(due)) {
+        if (waitingParents.isNotEmpty) {
+          final row = _json(entry.payload);
+          if (waitingParents.contains(row['route_id']) ||
+              waitingParents.contains(row['client_id'])) {
+            continue;
+          }
+        }
+        final step = await _sendRow(table, entry);
+        report = _add(report, step);
+        if (step.offline) return report;
+      }
     }
 
     // 2. Pedidos, cada um com os seus itens.
@@ -140,12 +159,12 @@ class SyncEngine {
     return report;
   }
 
-  Future<SyncReport> _sendClient(OutboxEntry entry) async {
+  Future<SyncReport> _sendRow(String table, OutboxEntry entry) async {
     final snapshot = await _markSending([entry.id]);
     if (snapshot.isEmpty) return const SyncReport();
     final row = snapshot.single;
     try {
-      await _gateway.upsertClient(_json(row.payload));
+      await _gateway.upsertRow(table, _json(row.payload));
     } catch (error) {
       await _fail(snapshot, error);
       return SyncReport(failed: 1, offline: error is! PostgrestException);
@@ -270,3 +289,7 @@ class SyncEngine {
     offline: b.offline,
   );
 }
+
+/// Tabelas enviadas linha a linha (upsert pelo id), nesta ordem, antes dos
+/// pedidos.
+const rowTables = ['clients', 'routes', 'route_stops'];

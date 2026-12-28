@@ -84,12 +84,12 @@ extension DeviceState on AppDatabase {
     return (await query.getSingle()).read(count) ?? 0;
   }
 
-  /// Registros (clientes e pedidos) na `outbox`, e quantos deles têm erro
+  /// Registros (clientes, rotas, paradas e pedidos) na `outbox`, e quantos têm erro
   /// permanente. Os itens vão junto com o pedido e não entram na conta.
   Future<({int records, int permanent})> outboxRecordCounts() async {
     final rows = await (select(
       outbox,
-    )..where((o) => o.entity.isIn(['clients', 'orders']))).get();
+    )..where((o) => o.entity.isIn(recordEntities))).get();
     return (
       records: rows.length,
       permanent: rows.where((r) => r.permanent).length,
@@ -193,6 +193,8 @@ extension DeviceState on AppDatabase {
     return transaction(() async {
       await delete(orderItems).go();
       await delete(orders).go();
+      await delete(routeStops).go();
+      await delete(salesRoutes).go();
       await delete(clients).go();
       await delete(orderDrafts).go();
       await delete(outbox).go();
@@ -205,3 +207,6 @@ extension DeviceState on AppDatabase {
 /// Pedido cujo envio foi recusado porque a administradora já o alterou. Vale a
 /// versão do servidor; o aviso fica até o app baixar essa versão (passo 4).
 String conflictKey(String orderId) => 'conflict:$orderId';
+
+/// Linhas da `outbox` que contam como registro (os itens vão com o pedido).
+const recordEntities = ['clients', 'routes', 'route_stops', 'orders'];

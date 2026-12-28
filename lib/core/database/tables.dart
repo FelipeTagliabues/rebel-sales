@@ -55,6 +55,34 @@ class Clients extends Table with BusinessColumns {
   TextColumn get state => text().nullable()();
   TextColumn get phone => text()();
   TextColumn get notes => text().nullable()();
+
+  /// Aprovação pela administradora (esquema 6): `pending`, `approved`,
+  /// `rejected` ou `merged`. Quem decide é o servidor; o aparelho só mostra.
+  TextColumn get status => text().withDefault(const Constant('approved'))();
+
+  /// Cliente mesclado: aponta para o que ficou. Some das listas.
+  TextColumn get mergedInto => text().nullable()();
+}
+
+/// Rota de venda: um vendedor, um dia da semana (1 = segunda ... 7 =
+/// domingo), uma cidade ou região (esquema 6). Nome da tabela: `routes`.
+@DataClassName('RouteRow')
+class SalesRoutes extends Table with BusinessColumns {
+  @override
+  String get tableName => 'routes';
+
+  TextColumn get sellerId => text()();
+  IntColumn get weekday => integer()();
+  TextColumn get name => text()();
+}
+
+/// Cliente da rota, em ordem de posição (esquema 6).
+@DataClassName('RouteStopRow')
+class RouteStops extends Table with BusinessColumns {
+  TextColumn get routeId => text().references(SalesRoutes, #id)();
+  TextColumn get sellerId => text()();
+  TextColumn get clientId => text().references(Clients, #id)();
+  IntColumn get position => integer()();
 }
 
 /// Exclusão também sobe como `upsert`, com `deleted_at` preenchido.

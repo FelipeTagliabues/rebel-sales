@@ -93,17 +93,20 @@ void main() {
     expect(await db.dataOwnerId(), isNull);
   });
 
-  test('a administradora entra na área dela sem tomar posse do aparelho', () async {
-    await start();
-    await signIn(admin);
-    final session = current();
-    expect(session, isA<SignedIn>());
-    session as SignedIn;
-    expect(session.isAdmin, isTrue);
-    expect(session.name, admin.name);
-    expect(session.email, admin.email);
-    expect(await db.dataOwnerId(), isNull);
-  });
+  test(
+    'a administradora entra na área dela sem tomar posse do aparelho',
+    () async {
+      await start();
+      await signIn(admin);
+      final session = current();
+      expect(session, isA<SignedIn>());
+      session as SignedIn;
+      expect(session.isAdmin, isTrue);
+      expect(session.name, admin.name);
+      expect(session.email, admin.email);
+      expect(await db.dataOwnerId(), isNull);
+    },
+  );
 
   test('conta desativada não entra, e avisa', () async {
     auth = FakeAuthGateway(

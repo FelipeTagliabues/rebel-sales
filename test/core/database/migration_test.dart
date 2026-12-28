@@ -11,13 +11,13 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  for (final from in [1, 2, 3, 4]) {
-    test('migrar da versão $from para a 5 chega ao esquema esperado', () async {
+  for (final from in [1, 2, 3, 4, 5]) {
+    test('migrar da versão $from para a 6 chega ao esquema esperado', () async {
       final connection = await verifier.startAt(from);
       final db = AppDatabase(connection);
       addTearDown(db.close);
 
-      await verifier.migrateAndValidate(db, 5);
+      await verifier.migrateAndValidate(db, 6);
     });
   }
 
@@ -104,4 +104,26 @@ void main() {
     expect(await db.select(db.counters).get(), hasLength(2));
     expect(await db.select(db.syncState).get(), isEmpty);
   });
+
+  test(
+    'a migração da versão 5 para a 6 aprova os clientes já gravados',
+    () async {
+      final schema = await verifier.schemaAt(5);
+      schema.rawDatabase.execute(
+        'INSERT INTO clients (id, created_at, updated_at, protocol, owner_name,'
+        ' business_name, street, number, city, phone) VALUES'
+        " ('c1', $_date, $_date,"
+        " 'C-0001', 'Maria', 'Mercado', 'Rua A', '1', 'Campinas', '1999')",
+      );
+
+      final db = AppDatabase(schema.newConnection());
+      addTearDown(db.close);
+
+      final client = await db.select(db.clients).getSingle();
+      expect(client.status, 'approved');
+      expect(client.mergedInto, isNull);
+      expect(await db.select(db.salesRoutes).get(), isEmpty);
+      expect(await db.select(db.routeStops).get(), isEmpty);
+    },
+  );
 }

@@ -21,6 +21,7 @@ import '../features/orders/ui/order_detail_screen.dart';
 import '../features/orders/ui/order_editor_screen.dart';
 import '../features/orders/ui/orders_screen.dart';
 import '../features/profile/ui/profile_screen.dart';
+import '../features/routes/ui/route_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
 import 'routes.dart';
 import 'ui/home_screen.dart';
@@ -35,8 +36,11 @@ export 'routes.dart';
 @visibleForTesting
 String? sessionRedirect(AsyncValue<SessionState> session, String location) {
   final String? target = switch (session.value) {
-    SignedIn(:final needsReauth, :final isAdmin) =>
-      _insideTarget(location, isAdmin: isAdmin, needsReauth: needsReauth),
+    SignedIn(:final needsReauth, :final isAdmin) => _insideTarget(
+      location,
+      isAdmin: isAdmin,
+      needsReauth: needsReauth,
+    ),
     SignedOut() => Routes.login,
     OwnerMismatch() => Routes.ownerMismatch,
     null => Routes.starting, // lendo o banco, ou erro
@@ -121,6 +125,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'configuracoes',
             builder: (context, state) => const SettingsScreen(),
+          ),
+          GoRoute(
+            path: 'rota',
+            builder: (context, state) => const RouteScreen(),
           ),
           GoRoute(
             path: 'perfil',

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ui/app_card.dart';
+import '../../../core/ui/status_chip.dart';
 
 /// Cliente: estabelecimento, titular, cidade e protocolo.
 /// [highlighted] marca o cliente escolhido no pedido.
@@ -15,6 +16,7 @@ class ClientCard extends StatelessWidget {
     this.onTap,
     this.trailing,
     this.highlighted = false,
+    this.status,
   });
 
   final String businessName;
@@ -24,6 +26,9 @@ class ClientCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? trailing;
   final bool highlighted;
+
+  /// Situação na aprovação (`pending`, `rejected`); aprovado não mostra nada.
+  final String? status;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +68,11 @@ class ClientCard extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
+                if (clientStatusChip(status) case final chip?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                    child: chip,
+                  ),
               ],
             ),
           ),
@@ -72,3 +82,19 @@ class ClientCard extends StatelessWidget {
     );
   }
 }
+
+/// Chip da aprovação do cliente: pendente (neutro) ou recusado (erro).
+/// Aprovado e mesclado não mostram nada.
+StatusChip? clientStatusChip(String? status) => switch (status) {
+  'pending' => const StatusChip(
+    label: 'Aguardando aprovação',
+    tone: StatusTone.neutral,
+    icon: Icons.hourglass_empty,
+  ),
+  'rejected' => const StatusChip(
+    label: 'Recusado pela administradora',
+    tone: StatusTone.negative,
+    icon: Icons.block,
+  ),
+  _ => null,
+};

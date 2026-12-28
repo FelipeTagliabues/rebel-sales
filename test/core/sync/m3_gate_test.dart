@@ -130,7 +130,8 @@ void main() {
       server.onReceive = null;
       // O servidor chegou a gravar o pedido, mas o app morreu antes de apagar a
       // fila: as linhas ficaram marcadas "enviando".
-      await server.upsertClient(
+      await server.upsertRow(
+        'clients',
         rowToJson(await db.select(db.clients).getSingle()),
       );
       await server.submitOrder(
