@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/admin/ui/admin_catalog_screen.dart';
+import '../features/admin/ui/admin_client_detail_screen.dart';
+import '../features/admin/ui/admin_client_form_screen.dart';
 import '../features/admin/ui/admin_clients_screen.dart';
 import '../features/admin/ui/admin_more_screen.dart';
 import '../features/admin/ui/admin_order_detail_screen.dart';
@@ -191,6 +193,26 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'clientes',
                 builder: (context, state) => const AdminClientsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'novo',
+                    builder: (context, state) => const AdminClientFormScreen(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) => AdminClientDetailScreen(
+                      clientId: state.pathParameters['id']!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'editar',
+                        builder: (context, state) => AdminClientFormScreen(
+                          clientId: state.pathParameters['id'],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
               GoRoute(
                 path: 'rotas',

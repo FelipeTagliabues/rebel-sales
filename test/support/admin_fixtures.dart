@@ -8,6 +8,7 @@ AdminClient adminClient(
   String sellerId = 'seller-1',
   ClientStatus status = ClientStatus.approved,
   String city = 'Bauru',
+  String? phone,
 }) => AdminClient(
   id: id,
   protocol: 'C-${id.hashCode.abs() % 9000 + 1000}',
@@ -17,7 +18,9 @@ AdminClient adminClient(
   street: 'Rua A',
   number: '1',
   city: city,
-  phone: '14999990000',
+  phone:
+      phone ??
+      '14 9${'${id.codeUnits.fold(7, (a, b) => a * 31 + b) % 100000000}'.padLeft(8, '0')}',
   status: status,
 );
 

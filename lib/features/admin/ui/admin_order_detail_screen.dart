@@ -157,6 +157,7 @@ class _Detail extends ConsumerWidget {
             city: client.city,
             protocol: client.protocol,
             status: client.status.name,
+            onTap: () => context.push(Routes.adminClient(client.id)),
           ),
         SectionHeader('Itens (${items.length})'),
         for (final item in items)
