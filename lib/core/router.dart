@@ -13,6 +13,7 @@ import '../features/admin/ui/admin_orders_screen.dart';
 import '../features/admin/ui/admin_routes_screen.dart';
 import '../features/admin/ui/admin_shell.dart';
 import '../features/admin/ui/dashboard_screen.dart';
+import '../features/admin/ui/seller_screen.dart';
 import '../features/admin/ui/team_screen.dart';
 import '../features/auth/data/session_controller.dart';
 import '../features/auth/ui/login_screen.dart';
@@ -216,7 +217,9 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: 'rotas',
-                builder: (context, state) => const AdminRoutesScreen(),
+                builder: (context, state) => AdminRoutesScreen(
+                  sellerId: state.uri.queryParameters['vendedor'],
+                ),
               ),
               GoRoute(
                 path: 'catalogo',
@@ -225,6 +228,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'equipe',
                 builder: (context, state) => const TeamScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) =>
+                        SellerScreen(sellerId: state.pathParameters['id']!),
+                  ),
+                ],
               ),
               GoRoute(
                 path: 'mais',

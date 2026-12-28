@@ -35,6 +35,11 @@ String describeAdminError(Object error) {
     if (details is Map && details['error'] is String) {
       return details['error'] as String;
     }
+    if (error.status == 404) {
+      return 'A função do servidor ainda não foi publicada (veja '
+          'supabase/README.md). Enquanto isso, crie o vendedor pelo painel '
+          'do Supabase (plano B).';
+    }
     return 'A função do servidor falhou (${error.status}).';
   }
   if (error is AuthException) return 'Sessão inválida. Entre de novo.';
