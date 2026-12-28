@@ -68,3 +68,45 @@ final memberNamesProvider = FutureProvider<Map<String, String>>((ref) async {
   final team = await ref.watch(teamProvider.future);
   return {for (final m in team) m.id: m.name};
 });
+
+/// Tudo o que o painel usa, lido de uma vez: pedidos dos últimos 12 meses,
+/// equipe, metas e as rotas de cada vendedor ativo.
+class DashboardData {
+  const DashboardData({
+    required this.orders,
+    required this.sellers,
+    required this.goals,
+    required this.routes,
+    required this.stops,
+  });
+
+  final List<AdminOrder> orders;
+  final List<TeamMember> sellers;
+  final List<SellerGoal> goals;
+  final List<SalesRoute> routes;
+  final List<RouteStop> stops;
+}
+
+final dashboardProvider = FutureProvider.family<DashboardData, DateTime>((
+  ref,
+  from,
+) async {
+  final gateway = ref.watch(adminGatewayProvider);
+  final sellers = await ref.watch(sellersProvider.future);
+  final orders = await gateway.orders(OrderFilter(from: from));
+  final goals = await gateway.goals();
+  final active = sellers.where((s) => s.active).toList();
+  final routes = <SalesRoute>[];
+  final stops = <RouteStop>[];
+  for (final s in active) {
+    routes.addAll(await gateway.routes(s.id));
+    stops.addAll(await gateway.routeStops(s.id));
+  }
+  return DashboardData(
+    orders: orders,
+    sellers: sellers,
+    goals: goals,
+    routes: routes,
+    stops: stops,
+  );
+});
