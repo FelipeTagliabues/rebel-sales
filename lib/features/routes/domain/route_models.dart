@@ -81,11 +81,16 @@ class RouteStop {
   final int position;
   final DateTime? deletedAt;
 
-  RouteStop copyWith({int? position, DateTime? deletedAt}) => RouteStop(
+  RouteStop copyWith({
+    int? position,
+    DateTime? deletedAt,
+    String? routeId,
+    String? clientId,
+  }) => RouteStop(
     id: id,
-    routeId: routeId,
+    routeId: routeId ?? this.routeId,
     sellerId: sellerId,
-    clientId: clientId,
+    clientId: clientId ?? this.clientId,
     position: position ?? this.position,
     deletedAt: deletedAt ?? this.deletedAt,
   );

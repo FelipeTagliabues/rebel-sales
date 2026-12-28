@@ -70,7 +70,10 @@ class AdminAsync<T> extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return switch (value) {
       AsyncData(:final value) => data(value),
-      AsyncError(:final error) => AdminErrorView(error: error, onRetry: onRetry),
+      AsyncError(:final error) => AdminErrorView(
+        error: error,
+        onRetry: onRetry,
+      ),
       _ => const LoadingView(),
     };
   }

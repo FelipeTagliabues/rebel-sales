@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../features/admin/ui/admin_catalog_screen.dart';
 import '../features/admin/ui/admin_clients_screen.dart';
 import '../features/admin/ui/admin_more_screen.dart';
+import '../features/admin/ui/admin_order_detail_screen.dart';
+import '../features/admin/ui/admin_order_edit_screen.dart';
 import '../features/admin/ui/admin_orders_screen.dart';
 import '../features/admin/ui/admin_routes_screen.dart';
 import '../features/admin/ui/admin_shell.dart';
@@ -165,7 +167,26 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'pedidos',
-                builder: (context, state) => const AdminOrdersScreen(),
+                builder: (context, state) => AdminOrdersScreen(
+                  sellerId: state.uri.queryParameters['vendedor'],
+                  clientId: state.uri.queryParameters['cliente'],
+                ),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) => AdminOrderDetailScreen(
+                      orderId: state.pathParameters['id']!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'editar',
+                        builder: (context, state) => AdminOrderEditScreen(
+                          orderId: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
               GoRoute(
                 path: 'clientes',

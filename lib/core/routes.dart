@@ -30,6 +30,12 @@ abstract final class Routes {
   static const admin = '/admin';
   static const adminOrders = '/admin/pedidos';
   static String adminOrder(String id) => '/admin/pedidos/$id';
+
+  /// Lista de pedidos já filtrada por cliente ou vendedor.
+  static String adminOrdersFor({String? clientId, String? sellerId}) => Uri(
+    path: adminOrders,
+    queryParameters: {'cliente': ?clientId, 'vendedor': ?sellerId},
+  ).toString();
   static String adminEditOrder(String id) => '/admin/pedidos/$id/editar';
   static const adminClients = '/admin/clientes';
   static const adminNewClient = '/admin/clientes/novo';

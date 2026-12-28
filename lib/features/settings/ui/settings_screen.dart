@@ -23,7 +23,11 @@ final autoSendProvider = StreamProvider<bool>(
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  Future<void> _setAutoSend(BuildContext context, WidgetRef ref, bool on) async {
+  Future<void> _setAutoSend(
+    BuildContext context,
+    WidgetRef ref,
+    bool on,
+  ) async {
     await ref.read(databaseProvider).setAutoSend(on);
     // Ao religar, manda já o que ficou na fila.
     if (on) unawaited(ref.read(syncRunnerProvider)?.runNow());

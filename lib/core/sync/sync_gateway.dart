@@ -84,10 +84,7 @@ class SupabaseSyncGateway implements SyncGateway {
 
   @override
   Future<void> upsertRow(String table, Map<String, Object?> row) async {
-    await _client
-        .from(table)
-        .upsert(row, onConflict: 'id')
-        .timeout(_timeout);
+    await _client.from(table).upsert(row, onConflict: 'id').timeout(_timeout);
   }
 
   @override

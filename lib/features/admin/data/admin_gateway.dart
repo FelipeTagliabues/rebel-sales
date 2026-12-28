@@ -206,7 +206,9 @@ class SupabaseAdminGateway implements AdminGateway {
   ) async {
     final all = <Map<String, Object?>>[];
     for (var from = 0; ; from += _page) {
-      final rows = await query().range(from, from + _page - 1).timeout(_timeout);
+      final rows = await query()
+          .range(from, from + _page - 1)
+          .timeout(_timeout);
       all.addAll(_rows(rows));
       if (rows.length < _page) return all;
     }

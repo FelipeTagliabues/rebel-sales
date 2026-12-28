@@ -24,9 +24,10 @@ final adminClientsProvider = FutureProvider<List<AdminClient>>(
   (ref) => ref.watch(adminGatewayProvider).clients(),
 );
 
-final adminOrdersProvider = FutureProvider.family<List<AdminOrder>, OrderFilter>(
-  (ref, filter) => ref.watch(adminGatewayProvider).orders(filter),
-);
+final adminOrdersProvider =
+    FutureProvider.family<List<AdminOrder>, OrderFilter>(
+      (ref, filter) => ref.watch(adminGatewayProvider).orders(filter),
+    );
 
 final adminOrderProvider = FutureProvider.family<AdminOrder, String>(
   (ref, id) => ref.watch(adminGatewayProvider).order(id),
