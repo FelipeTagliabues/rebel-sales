@@ -40,3 +40,24 @@ Muito diferente do vendedor. Ela:
 - O que é exatamente a "validação" do pedido?
 - O que fazer com os pedidos de um cliente recusado?
 - Como unir clientes duplicados?
+
+## Situação em 28/12/2026 (M5, branch `feat/admin`)
+
+**Aprovado e feito:** app único com duas experiências (a administradora também no celular), aprovação de cliente sem bloquear a venda (aprovar, recusar, mesclar), rotas por dia da semana criadas pelos dois com histórico, checklist da rota de hoje, venda fora da rota, dados fictícios de rotas separados (`supabase/dev/`).
+
+**Respostas dadas no M5:**
+- Pedido não precisa de validação da administradora: ela acompanha, edita e cancela. O status "validado" não foi criado.
+- Pedidos de cliente recusado ficam como estão (aparecem com o aviso "Cliente recusado"); nada é apagado.
+- Duplicados se unem com "Mesclar com outro": pedidos e paradas vão para o cliente que fica; o outro some das listas.
+
+## Ainda não feito (ideias para depois do M5)
+
+- Estado por visita (visitado sem pedido, pulado), concluir a rota e consolidado da rota.
+- Rota de entrega, mapa e otimização.
+- PDF do pedido na área da administradora (hoje só no celular do vendedor).
+- Leitura sem internet na área da administradora (hoje ela exige internet).
+- Aviso de conflito quando vendedor e administradora mexem na mesma parada antes de sincronizar (hoje vence a última gravação).
+- Pacote de gráficos, se o painel crescer (hoje são barras feitas com widgets).
+- Painel por cidade, produto e cliente; ranking entre vendedores.
+- Apagar do bucket as fotos de perfil antigas (hoje ficam guardadas).
+- Trocar o vendedor dono de um cliente (carteira transferível).

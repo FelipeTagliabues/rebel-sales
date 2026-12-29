@@ -30,13 +30,14 @@ São dois perfis sobre o mesmo backend: o vendedor usa o app Android e a adminis
 
 | Perfil | Quem | Onde usa | O que pode fazer |
 | --- | --- | --- | --- |
-| Vendedor | Pai do autor | App Android (APK) | Consultar o catálogo, cadastrar o cliente na hora, criar pedidos, editar o pedido antes de enviar, compartilhar o PDF |
-| Administradora | Patroa do vendedor | App instalado no notebook (desktop, se for Windows 10 ou 11) ou site | Ver todos os pedidos, filtrar por cidade, criar, editar e cancelar pedidos, gerenciar catálogo, clientes e preços, gerar o PDF, ver relatórios, exportar CSV |
+| Vendedor | Pai do autor | App Android (APK) | Consultar o catálogo, cadastrar o cliente na hora, criar pedidos, editar o pedido antes de enviar, compartilhar o PDF, seguir e ajustar a rota do dia, trocar a foto de perfil |
+| Administradora | Patroa do vendedor | O mesmo app, no computador (Windows 10 ou 11) ou no celular | Painel com vendas e metas, ver, editar e cancelar pedidos, aprovar, recusar e mesclar clientes, gerenciar catálogo e preços, montar rotas, cadastrar e desativar vendedores, definir metas |
 
 **Decisões**
 
-- O app do vendedor e o app da administradora são o mesmo projeto Flutter, com duas interfaces: o APK entrega a do vendedor e o build para desktop, ou para web, entrega a da administradora.
-- O perfil (`role`) vem do cadastro do usuário no servidor. As regras de acesso são aplicadas no banco, não só escondendo telas.
+- É um app só, no mesmo projeto Flutter: depois do login, o papel (`role`) em `profiles` decide a experiência (vendedor em `/`, administradora em `/admin`). O mesmo APK serve aos dois; a administradora também usa o build de Windows. (M5, 19/12/2026.)
+- O perfil (`role`) e a situação (`active`) vêm de `profiles` no servidor. Perfil desativado não lê nem grava nada. As regras de acesso são aplicadas no banco, não só escondendo telas.
+- A área da administradora exige internet (lê e grava direto no servidor); a do vendedor continua offline-first.
 - Todo pedido e todo cliente guardam o vendedor dono (`seller_id`), então entrar mais vendedores no futuro não muda o modelo.
 - Dono do pedido: antes de sincronizar, o pedido pertence ao aparelho do vendedor, que pode editá-lo; depois de enviado, só a administradora edita ou cancela.
 
@@ -57,14 +58,24 @@ O MVP está pronto quando o vendedor registra uma semana de pedidos reais no app
 - App da administradora (desktop no Windows 10 ou 11, ou site), com leitura sem internet dos dados já sincronizados quando possível: pedidos, filtro por cidade, produtos a separar, clientes, catálogo, totais por período e CSV.
 - APK assinado, instalado direto no aparelho do vendedor.
 
+**Trazido para o M5 (decisão do autor, 19/12/2026)**
+
+- Experiência por papel no mesmo app (seção 2).
+- Aprovação de cliente cadastrado pelo vendedor, sem bloquear a venda; recusar e mesclar duplicados.
+- Rotas de venda por dia da semana, com histórico de alterações, e a rota do dia como checklist no app do vendedor.
+- Metas por vendedor (clientes atendidos e vendas, por dia e por semana) e painel com evolução diária e mensal.
+- Equipe: cadastrar, ativar e desativar vendedores.
+- Foto de perfil.
+- Botão "Enviar pedidos pendentes" e opção de desligar o envio automático.
+
 **Fora do MVP (versões futuras)**
 
 - Nota fiscal e qualquer integração fiscal.
 - Pagamento: o app não processa nem controla pagamentos; a forma de pagamento é só uma anotação opcional.
-- Integração com o estoque, rotas e dashboard de vendas avançado (seção 13).
+- Integração com o estoque, rota de entrega e dashboard de vendas avançado (seção 13).
 - Data de entrega prevista, logotipo e modelo de PDF da empresa (seção 13).
 - Comissão e contas a receber.
-- Interface para vários vendedores.
+- Recursos para vários vendedores além da equipe e das metas do M5 (comissão, ranking, carteiras transferíveis).
 - iOS e publicação em loja.
 - Impressão térmica e notificações push.
 
@@ -96,13 +107,26 @@ O vendedor cadastra o cliente e registra o pedido em poucos toques, mesmo sem in
 | Novo pedido | 1. Cliente: buscar ou cadastrar na hora, se ainda não existir (nome completo do titular, nome do estabelecimento, endereço com rua, número e cidade, telefone). 2. Itens: escolher o produto, fardo ou unidade, e a quantidade; o preço aparece e pode ser editado. 3. Revisão: total, forma de pagamento (opcional) e observação. 4. Confirmar. O pedido em montagem fica guardado como rascunho (ver regras de negócio). |
 | Detalhe do pedido | Itens, total, estado de sincronização, compartilhar o PDF, editar (enquanto não enviado) e cancelar. |
 | Pedidos | Lista com filtro por data e cliente e ícone de sincronização por pedido. |
-| Clientes | Lista com busca, criar e editar. O cliente pode ser cadastrado antes de qualquer pedido ou na hora do primeiro. Cada cliente tem um protocolo gerado. |
+| Clientes | Lista com busca, criar e editar. O cliente pode ser cadastrado antes de qualquer pedido ou na hora do primeiro. Cada cliente tem um protocolo gerado. Cliente novo mostra "Aguardando aprovação"; recusado mostra "Recusado pela administradora". |
+| Início (M5) | Cartão "Rota de hoje" (atendidos × total e próximo cliente) e botão destacado "Enviar pedidos pendentes (N)". Botão "Minha rota" no topo. |
+| Minha rota (M5) | Rotas por dia da semana: criar, renomear, incluir e tirar cliente, subir e descer, passar para outro dia. Mostra quem já foi atendido hoje e abre "Novo pedido" com o cliente. Funciona sem internet. |
+| Configurações (M5) | Envio automático (ligado por padrão), tema e Meu perfil. |
+| Meu perfil (M5) | Foto de perfil (galeria ou câmera, exige internet); sem foto, as iniciais. |
 
-**App da administradora (desktop ou site)**
+**Área da administradora (M5: mesmo app, no computador ou no celular, com internet)**
 
 | Tela | O que faz |
 | --- | --- |
-| Login | E-mail e senha. |
+| Login | E-mail e senha (o mesmo login do vendedor; o papel decide a área). |
+| Painel (M5) | Clientes atendidos (meta principal) e vendas, hoje e na semana, com % da meta; cobertura da rota de hoje; por vendedor e da equipe; evolução por dia (30 dias) e por mês (12 meses), com tabela. Estado vazio quando não há dados. |
+| Rotas (M5) | Por vendedor e dia da semana: criar, renomear, excluir, incluir, tirar e mover clientes; aba Histórico (quem, o quê, quando). |
+| Equipe (M5) | Vendedores com foto e situação; cadastrar (função do servidor), renomear, ativar e desativar; metas por vendedor. |
+| Meu perfil (M5) | Foto de perfil. |
+
+As telas abaixo são o plano original. No M5 já existem: Pedidos (filtros por vendedor, cliente e período; detalhe; editar itens, preços, pagamento e observação; trocar o cliente por outro do mesmo vendedor; cancelar), Catálogo (sem foto) e Clientes (com aprovação, recusa, mesclagem e pedidos do cliente). Ainda faltam: Resumo, filtro por cidade, Separação, PDF na área dela, Importar, Exportar e leitura sem internet.
+
+| Tela | O que faz |
+| --- | --- |
 | Resumo | Total vendido, número de pedidos e ticket médio no período, mais maiores clientes e produtos. |
 | Pedidos | Tabela com filtros por período, cidade, vendedor, cliente e status. Abre o detalhe, cria pedido, edita e cancela qualquer pedido. Toda edição gera o PDF de novo. Pedido criado por ela fica no nome dela; pedido de um vendedor, quando ela edita, continua no nome dele. |
 | Separação | Para os pedidos filtrados (por exemplo, de uma cidade), mostra o total de cada produto a separar, em fardos e unidades. |
@@ -124,6 +148,11 @@ O vendedor cadastra o cliente e registra o pedido em poucos toques, mesmo sem in
 - A forma de pagamento é uma anotação opcional. O app não processa nem controla pagamento.
 - O PDF é o pedido do cliente, não uma nota fiscal. Ele traz número, data, dados do cliente, itens, quantidades, preço praticado (não o de tabela), total, forma de pagamento e observação, sem logotipo por ora. É gerado no aparelho, sem internet, na hora de compartilhar; o de um pedido cancelado sai marcado como cancelado.
 - Produto desativado some do catálogo do app, mas continua nos pedidos antigos.
+- Aprovação de cliente (M5): cliente gravado pelo vendedor nasce `pending` e já pode receber pedido. A administradora aprova, recusa ou mescla com outro do mesmo vendedor. Recusar não apaga o cliente nem os pedidos dele. Mesclar move pedidos e paradas de rota para o cliente que fica e marca o outro `merged` (some das listas). Cliente cadastrado pela administradora nasce aprovado, com protocolo `A-0001`.
+- Rotas (M5): cada vendedor tem rotas por dia da semana (1 = segunda), cada uma com clientes em ordem. Vendedor e administradora criam e ajustam; só a administradora exclui rota. Toda mudança fica no histórico (`route_changes`), escrito pelo servidor. O vendedor vende para qualquer cliente, dentro ou fora da rota. Se os dois mexerem na mesma parada antes de sincronizar, vale a última gravação que chega ao servidor.
+- Cliente atendido (M5): cliente com pedido não cancelado no dia (hora local). Cobertura da rota = clientes da rota de hoje atendidos ÷ total da rota. Na semana (segunda a hoje) e no mês somam-se os atendimentos de cada dia.
+- Metas (M5): por vendedor, clientes atendidos por dia e por semana (principal) e vendas por dia e por semana (opcional), definidas pela administradora. Meta da equipe = soma das metas de quem tem meta. O painel nunca inventa vendas: sem dados, mostra estado vazio.
+- Vendedor desativado (M5): não entra nem sincroniza; nada é apagado, e o que estiver só no celular dele fica lá até reativar.
 
 ## 5. Requisitos não funcionais
 
@@ -183,7 +212,7 @@ App Android do vendedor (APK)               Servidor (Supabase)
 
 ## 7. Modelo de dados
 
-Seis tabelas guardam o negócio; os identificadores nascem no aparelho para que o app crie registros sem falar com o servidor.
+Seis tabelas guardam o negócio (dez a partir do M5); os identificadores nascem no aparelho para que o app crie registros sem falar com o servidor.
 
 **Convenções**
 
@@ -195,12 +224,18 @@ Seis tabelas guardam o negócio; os identificadores nascem no aparelho para que 
 
 | Tabela | Campos principais |
 | --- | --- |
-| profiles | id (igual ao usuário do login), name, role (seller ou admin) |
-| clients | id, protocol (protocolo do cliente), seller_id, owner_name (nome completo do titular), business_name (nome do estabelecimento), street, number, neighborhood (opcional), city, state (opcional), phone, notes |
+| profiles | id (igual ao usuário do login), name, role (seller ou admin), active (M5), avatar_path (M5, caminho no bucket `avatars`) |
+| clients | id, protocol (protocolo do cliente), seller_id, owner_name (nome completo do titular), business_name (nome do estabelecimento), street, number, neighborhood (opcional), city, state (opcional), phone, notes, status (M5: pending, approved, rejected ou merged), merged_into, reviewed_by, reviewed_at |
 | categories | id, name, sort_order |
 | products | id, code (código no sistema de estoque), category_id, name, description, image_path, units_per_pack (unidades por fardo), unit_price_cents (o fardo vale units_per_pack vezes esse preço), active |
 | orders | id, seller_id (quem criou o pedido), client_id, number, status (confirmed ou cancelled), payment_method (opcional), notes, total_cents, ordered_at, revision (número da edição), last_edited_by |
 | order_items | id, order_id, product_id, product_code, product_name, sale_unit (pack ou unit), quantity, units_per_pack, list_price_cents (preço de tabela), price_cents (preço praticado por fardo ou por unidade) |
+| routes (M5) | id, seller_id, weekday (1 a 7, 1 = segunda), name (cidade ou região) |
+| route_stops (M5) | id, route_id, client_id, seller_id, position (ordem; passos de 1024) |
+| route_changes (M5, só servidor) | id, seller_id, actor_id, action, client_id, from/to_position, from/to_weekday, details, changed_at. Escrita só por gatilho. |
+| seller_goals (M5, só servidor) | id, seller_id, daily/weekly_clients, daily/weekly_sales_cents (vazio = sem meta); uma ativa por vendedor |
+
+No servidor, o bucket privado `avatars` guarda as fotos de perfil em `<id do usuário>/avatar-<ms>.jpg` (JPEG de 256 px, até 512 KB). Cada um grava só na própria pasta; autenticados com perfil ativo leem.
 
 **Relações.** Um vendedor tem muitos clientes e muitos pedidos. Uma categoria agrupa muitos produtos. Um pedido pertence a um cliente e tem muitos itens. Cada item aponta para um produto, mas guarda cópia do nome, do código e dos preços.
 
@@ -210,6 +245,8 @@ Seis tabelas guardam o negócio; os identificadores nascem no aparelho para que 
 - `sync_state`: último `synced_at` baixado de cada tabela.
 - `counters`: último número usado no protocolo do cliente (formato `C-0001`) e no pedido.
 - `order_drafts`: o rascunho do pedido, em JSON (no máximo um).
+
+O banco do aparelho está no esquema 6 (M5): `clients.status`, `clients.merged_into`, `routes` e `route_stops`. Histórico de rotas e metas não descem para o aparelho.
 
 No aparelho, `seller_id` fica vazio até o login (M3) e é preenchido antes do primeiro envio. `image_path` aceita um asset do app ou um arquivo baixado. `number` é um inteiro por vendedor (mostrado como `#0001`), `list_price_cents` usa a mesma base de `price_cents` e `revision` começa em 0.
 
@@ -222,14 +259,15 @@ O aparelho é a fonte de verdade de um pedido até ele ser enviado; depois de en
 **Envio (aparelho para servidor)**
 
 1. Toda criação ou alteração grava no SQLite e, na mesma transação, uma linha na outbox.
-2. O serviço de sincronização roda ao abrir o app, quando a rede volta e quando o usuário toca em sincronizar.
-3. Ele envia a outbox em ordem: primeiro os clientes, com upsert pelo UUID; depois cada pedido junto com todos os itens, numa única chamada ao servidor (tudo ou nada). Reenviar o mesmo pedido não duplica.
+2. O serviço de sincronização roda ao abrir o app, quando a rede volta e quando o usuário toca em sincronizar. No M5, a Início ganhou o botão destacado "Enviar pedidos pendentes (N)", e o envio automático pode ser desligado em Configurações (ligado por padrão; desligado, só o botão envia).
+3. Ele envia a outbox em ordem: primeiro os clientes, com upsert pelo UUID; depois as rotas e as paradas (M5); depois cada pedido junto com todos os itens, numa única chamada ao servidor (tudo ou nada). Reenviar o mesmo pedido não duplica.
 4. Sucesso remove a linha da outbox. Falha aumenta as tentativas e tenta de novo com espera crescente. Erro permanente fica visível para o usuário.
 
 **Recebimento (servidor para aparelho)**
 
 5. O app do vendedor baixa produtos, categorias, os clientes dele e os pedidos dele (com os itens), inclusive os excluídos, e atualiza o banco local sem sobrescrever o que ainda está na outbox. Baixa pelo `synced_at`, desde o último marcador menos alguns minutos, porque `updated_at` vem do relógio do aparelho e um registro feito offline chega com data antiga. Fotos novas ou trocadas vêm junto, já reduzidas, e ficam guardadas no aparelho (a partir do M5; até lá vêm no app).
-6. O app da administradora baixa pedidos e clientes do mesmo jeito e guarda uma cópia local para leitura sem internet.
+6. O app do vendedor baixa também as rotas e paradas dele e o status de aprovação dos clientes (M5).
+7. Plano original: o app da administradora baixa pedidos e clientes do mesmo jeito e guarda uma cópia local para leitura sem internet. No M5 a área dela lê e grava direto no servidor e exige internet; a cópia local fica para depois.
 
 **Quem escreve o quê**
 
@@ -237,7 +275,9 @@ O aparelho é a fonte de verdade de um pedido até ele ser enviado; depois de en
 | --- | --- | --- |
 | Pedidos e itens, antes do envio | Só o vendedor, no aparelho | Sem conflito: o pedido só existe no aparelho e é editado livremente. |
 | Pedidos e itens, depois do envio | Só a administradora, com internet | O servidor vence. Cada edição aumenta a revisão do pedido, e o aparelho do vendedor recebe a versão nova. Se a resposta do envio se perder, o servidor aceita o reenvio do vendedor enquanto a administradora não tiver mexido no pedido; se ela já mexeu, vale a versão dela e o app avisa o vendedor. |
-| Clientes | Vendedor e administradora | A alteração mais recente vence. |
+| Clientes | Vendedor e administradora | A alteração mais recente vence. Status de aprovação: só a administradora. |
+| Rotas e paradas (M5) | Vendedor e administradora | A última gravação que chega ao servidor vence; as duas ficam no histórico. Excluir rota: só a administradora. |
+| Metas e equipe (M5) | Só a administradora, com internet | O servidor vence. |
 | Produtos, categorias, fotos e preços | Só a administradora | O servidor vence. Os apps só leem. |
 
 **Estado do pedido no app.** Cada pedido mostra um ícone: pendente (na outbox), enviado ou com erro. Só pedido pendente ou com erro pode ser editado pelo vendedor; durante o envio ele fica bloqueado.
@@ -281,7 +321,7 @@ O projeto avança em sete marcos, cada um rodando no celular antes do próximo, 
 | Portão — **cumprido em 19/12/2026** | Um pedido criado sem internet chega ao servidor, sem duplicar. |
 | M4 · Comprovante e APK | PDF do pedido para WhatsApp, APK assinado, instalação no aparelho do vendedor. |
 | Portão | O vendedor instala o APK e registra um pedido real. |
-| M5 · App da administradora | Pedidos com filtro por cidade, separação de produtos, edição, catálogo, leitura offline, CSV. |
+| M5 · App da administradora | Pedidos com filtro por cidade, separação de produtos, edição, catálogo, leitura offline, CSV. **Primeira parte feita em 28/12/2026** (branch `feat/admin`, aguardando o SQL no servidor e o teste no celular): experiência por papel, pedidos, clientes com aprovação, catálogo, rotas com histórico, equipe, metas, painel, foto de perfil, envio manual. Faltam filtro por cidade, separação, PDF na área dela, leitura offline e CSV. |
 | M6 · Piloto | Uso em paralelo ao talão por cerca de duas semanas, com correções do que atrapalhar. |
 | Portão | Uma semana inteira de pedidos sem recorrer ao talão (MVP pronto). |
 
@@ -383,8 +423,9 @@ Estes itens ficam fora do MVP, mas o modelo de dados já guarda o que eles vão 
     - O que fazer com o cliente da rota que não comprou (por exemplo, marcar como "visitado sem pedido").
     - Se a entrega depende de um status do pedido (confirmado, entregue, não entregue). Hoje o pedido só pode estar confirmado ou cancelado.
     - Como as rotas se combinam com o filtro por cidade e com a tela de Separação (seção 4).
-- **App único com duas experiências, aprovação de cliente e rotas do vendedor:** ideia ainda não aprovada, registrada em `docs/ideias-futuras.md`. Não muda o MVP; será tratada depois do M3 e do M4.
-- **Dashboard de vendas:** por período, cidade, cliente, produto e vendedor.
+- **Rota de venda — feita em parte no M5:** rotas por dia da semana, criadas pela administradora ou pelo vendedor, com histórico e checklist do dia (seção 4). Ainda não existem: concluir a rota, estado por visita ("visitado sem pedido", "pulado"), consolidado da rota e envio dos comprovantes em lote.
+- **App único com duas experiências, aprovação de cliente e rotas do vendedor:** aprovado e feito no M5 (seções 2 e 4). O que sobrou está em `docs/ideias-futuras.md`.
+- **Dashboard de vendas:** por período, cidade, cliente, produto e vendedor. O M5 entregou o básico (clientes atendidos e vendas por dia e por mês, por vendedor e da equipe, com metas).
 - **Vários vendedores,** cada um com a sua carteira de clientes.
 - **Modelo reaproveitável:** separar o que é do negócio (catálogo, campos do cliente) do que é genérico, para aplicar o app a outros negócios de venda por pedido.
 - **Importação do catálogo por planilha,** com os códigos reais da empresa, e troca dos dados fictícios pelos reais.

@@ -48,7 +48,7 @@ Tudo em migrações novas, no padrão das anteriores: `revoke all`, GRANT mínim
 | Vendedor | Configurações | Envio automático (ligado por padrão), tema, Meu perfil |
 | Os dois | Meu perfil | Foto (exige internet; aviso na tela), iniciais como reserva |
 | Administradora | Painel | Vendas por dia (30 dias) e por mês (12 meses), por vendedor e consolidado; metas diária e semanal com % cumprido; cobertura da rota de hoje; estado vazio sem dados |
-| Administradora | Pedidos | Filtros por vendedor, período e cliente; detalhe; edição (itens, preços, pagamento, observação, cancelar, trocar cliente do mesmo vendedor); PDF |
+| Administradora | Pedidos | Filtros por vendedor, período e cliente; detalhe; edição (itens, preços, pagamento, observação, cancelar, trocar cliente do mesmo vendedor). PDF ficou para depois (decisão de 28/12/2026) |
 | Administradora | Clientes | Filtros por vendedor, status e busca; Pendentes com aprovar, recusar e mesclar; cadastrar (já aprovado) e editar; pedidos do cliente |
 | Administradora | Rotas | Vendedor × dia: cidade, clientes em ordem, incluir, tirar, mover; histórico |
 | Administradora | Catálogo | Categorias e produtos: criar, editar, desativar |
@@ -79,3 +79,13 @@ Tudo em migrações novas, no padrão das anteriores: `revoke all`, GRANT mínim
 12. **Docs, GDD e PR.**
 
 Cada marco tem testes de domínio (cálculos do painel, metas, ordem da rota, checklist) e de tela com servidores falsos. O SQL é rodado pelo autor no SQL Editor; a lista ordenada fica no fim (README e PR).
+
+## Situação em 28/12/2026
+
+Os 12 marcos estão feitos na branch `feat/admin`, cada um com `flutter analyze` limpo, `flutter test` passando (289 testes no fim) e um commit. Diferenças em relação ao plano, todas em `docs/decisoes.md`:
+
+- A área da administradora não gera PDF (o comprovante continua no celular do vendedor).
+- O checklist da rota marca "atendido" pelo pedido do dia; não há estado por visita (visitado sem pedido, pulado).
+- Excluir categoria só é permitido sem produtos nela (nem inativos), para nada sumir do celular do vendedor.
+
+Falta o que depende do autor: rodar o SQL (0004–0009, `setup/profiles.sql`, testes), publicar a função `create-seller` e testar no celular e no Windows. A lista ordenada está em `supabase/README.md` e na descrição do PR.
