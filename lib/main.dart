@@ -7,8 +7,10 @@ import 'core/app.dart';
 import 'core/config.dart';
 import 'core/sync/sync_gateway.dart';
 import 'core/sync/sync_runner.dart';
+import 'features/admin/data/admin_gateway.dart';
 import 'features/auth/data/session_controller.dart';
 import 'features/auth/data/supabase_auth_gateway.dart';
+import 'features/profile/data/profile_gateway.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +19,8 @@ Future<void> main() async {
   // Não espera a rede: a sessão guardada é recuperada em segundo plano.
   Override? gateway;
   Override? syncGateway;
+  Override? adminGateway;
+  Override? profileGateway;
   if (AppConfig.isConfigured) {
     final supabase = await Supabase.initialize(
       url: AppConfig.supabaseUrl,
@@ -28,11 +32,17 @@ Future<void> main() async {
     syncGateway = syncGatewayProvider.overrideWithValue(
       SupabaseSyncGateway(supabase.client),
     );
+    profileGateway = profileGatewayProvider.overrideWithValue(
+      SupabaseProfileGateway(supabase.client),
+    );
+    adminGateway = adminGatewayProvider.overrideWithValue(
+      SupabaseAdminGateway(supabase.client),
+    );
   }
 
   runApp(
     ProviderScope(
-      overrides: [?gateway, ?syncGateway],
+      overrides: [?gateway, ?syncGateway, ?adminGateway, ?profileGateway],
       child: const RebelSalesApp(),
     ),
   );

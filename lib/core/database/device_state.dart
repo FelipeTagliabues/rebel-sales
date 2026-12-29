@@ -9,8 +9,19 @@ abstract final class StateKeys {
   static const ownerName = 'owner_name';
   static const ownerEmail = 'owner_email';
 
-  /// Sessão local: presente enquanto o vendedor estiver dentro do app.
+  /// Sessão local: presente enquanto alguém estiver dentro do app.
   static const sessionUserId = 'session_user_id';
+
+  /// Papel (`seller` ou `admin`), nome e e-mail de quem está dentro. Sem o
+  /// papel (sessões de antes do M5), vale `seller`; sem nome e e-mail, os do
+  /// dono dos dados.
+  static const sessionRole = 'session_role';
+  static const sessionName = 'session_name';
+  static const sessionEmail = 'session_email';
+
+  /// Envio automático da `outbox` desligado neste aparelho (`'0'`). Ausente:
+  /// ligado, o padrão.
+  static const autoSendOff = 'auto_send_off';
 
   /// Quando a última sincronização (envio e download) terminou bem, em ISO UTC.
   static const lastSyncAt = 'last_sync_at';
@@ -41,6 +52,17 @@ extension DeviceState on AppDatabase {
   Future<void> deleteState(String key) =>
       (delete(syncState)..where((s) => s.key.equals(key))).go();
 
+  /// Liga ou desliga o envio automático da `outbox` neste aparelho.
+  Future<void> setAutoSend(bool on) => on
+      ? deleteState(StateKeys.autoSendOff)
+      : writeState(StateKeys.autoSendOff, '0');
+
+  /// Envio automático ligado (o padrão), sempre atualizado.
+  Stream<bool> watchAutoSend() =>
+      (select(syncState)..where((s) => s.key.equals(StateKeys.autoSendOff)))
+          .watchSingleOrNull()
+          .map((row) => row == null);
+
   /// Dono dos dados: o gravado no login ou, se não houver, o `seller_id` de
   /// algum registro já no aparelho. Null num aparelho sem dono.
   Future<String?> dataOwnerId() async {
@@ -62,12 +84,12 @@ extension DeviceState on AppDatabase {
     return (await query.getSingle()).read(count) ?? 0;
   }
 
-  /// Registros (clientes e pedidos) na `outbox`, e quantos deles têm erro
+  /// Registros (clientes, rotas, paradas e pedidos) na `outbox`, e quantos têm erro
   /// permanente. Os itens vão junto com o pedido e não entram na conta.
   Future<({int records, int permanent})> outboxRecordCounts() async {
     final rows = await (select(
       outbox,
-    )..where((o) => o.entity.isIn(['clients', 'orders']))).get();
+    )..where((o) => o.entity.isIn(recordEntities))).get();
     return (
       records: rows.length,
       permanent: rows.where((r) => r.permanent).length,
@@ -116,7 +138,41 @@ extension DeviceState on AppDatabase {
       await writeState(StateKeys.ownerName, name);
       await writeState(StateKeys.ownerEmail, email);
       await writeState(StateKeys.sessionUserId, userId);
+      await writeState(StateKeys.sessionRole, 'seller');
+      await writeState(StateKeys.sessionName, name);
+      await writeState(StateKeys.sessionEmail, email);
       await deleteState(StateKeys.serverSessionLost);
+    });
+  }
+
+  /// Sessão local da administradora. Não toma posse dos dados do aparelho:
+  /// não mexe em `seller_id`, contadores nem no dono dos dados.
+  Future<void> startAdminSession({
+    required String userId,
+    required String name,
+    required String email,
+  }) {
+    return transaction(() async {
+      await writeState(StateKeys.sessionUserId, userId);
+      await writeState(StateKeys.sessionRole, 'admin');
+      await writeState(StateKeys.sessionName, name);
+      await writeState(StateKeys.sessionEmail, email);
+      await deleteState(StateKeys.serverSessionLost);
+    });
+  }
+
+  /// Encerra a sessão local (o dono dos dados continua gravado).
+  Future<void> endSession() {
+    return transaction(() async {
+      for (final key in [
+        StateKeys.sessionUserId,
+        StateKeys.sessionRole,
+        StateKeys.sessionName,
+        StateKeys.sessionEmail,
+        StateKeys.serverSessionLost,
+      ]) {
+        await deleteState(key);
+      }
     });
   }
 
@@ -137,6 +193,8 @@ extension DeviceState on AppDatabase {
     return transaction(() async {
       await delete(orderItems).go();
       await delete(orders).go();
+      await delete(routeStops).go();
+      await delete(salesRoutes).go();
       await delete(clients).go();
       await delete(orderDrafts).go();
       await delete(outbox).go();
@@ -149,3 +207,6 @@ extension DeviceState on AppDatabase {
 /// Pedido cujo envio foi recusado porque a administradora já o alterou. Vale a
 /// versão do servidor; o aviso fica até o app baixar essa versão (passo 4).
 String conflictKey(String orderId) => 'conflict:$orderId';
+
+/// Linhas da `outbox` que contam como registro (os itens vão com o pedido).
+const recordEntities = ['clients', 'routes', 'route_stops', 'orders'];

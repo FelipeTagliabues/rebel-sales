@@ -25,6 +25,7 @@ class ClientView extends StatelessWidget {
       ownerName: client.ownerName,
       city: client.city,
       protocol: client.protocol,
+      status: client.status,
       onTap: onTap,
       trailing: trailing,
       highlighted: highlighted,

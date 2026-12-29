@@ -37,3 +37,17 @@ DayStats dayStats(List<OrderSummary> orders, DateTime now) {
   }
   return DayStats(orderCount: count, totalCents: total, pendingCount: pending);
 }
+
+/// Clientes atendidos no dia de [now]: com pedido não cancelado nesse dia
+/// (hora local). É o que marca o checklist da rota.
+Set<String> servedClientIds(List<OrderSummary> orders, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final tomorrow = DateTime(now.year, now.month, now.day + 1);
+  return {
+    for (final summary in orders)
+      if (!summary.isCancelled &&
+          !summary.order.orderedAt.toLocal().isBefore(today) &&
+          summary.order.orderedAt.toLocal().isBefore(tomorrow))
+        summary.order.clientId,
+  };
+}

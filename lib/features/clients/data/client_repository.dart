@@ -15,9 +15,10 @@ class ClientRepository {
 
   final AppDatabase _db;
 
-  /// Clientes não excluídos, em ordem de estabelecimento.
+  /// Clientes não excluídos nem mesclados, em ordem de estabelecimento.
   Stream<List<Client>> watchAll() {
-    final query = _db.select(_db.clients)..where((c) => c.deletedAt.isNull());
+    final query = _db.select(_db.clients)
+      ..where((c) => c.deletedAt.isNull() & c.status.equals('merged').not());
     return query.watch().map(
       (clients) =>
           clients..sort((a, b) => compareNames(a.businessName, b.businessName)),
@@ -38,6 +39,8 @@ class ClientRepository {
           .insertReturning(
             _companion(input).copyWith(
               protocol: Value(formatProtocol(number)),
+              // Aguarda a administradora; a venda segue normalmente.
+              status: const Value('pending'),
               sellerId: Value(await _db.readState(StateKeys.ownerId)),
             ),
           );

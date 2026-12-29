@@ -39,6 +39,13 @@ abstract final class AppSizes {
   /// Largura máxima do conteúdo em telas largas.
   static const double maxContentWidth = 640;
 
+  /// Largura máxima na área da administradora (computador).
+  static const double maxAdminWidth = 1200;
+
+  /// Foto de perfil no cabeçalho e na lista da equipe.
+  static const double avatar = 40;
+  static const double avatarLarge = 96;
+
   /// Abaixo disso, campos lado a lado viram coluna.
   static const double twoFieldsMinWidth = 360;
 }

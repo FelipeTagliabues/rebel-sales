@@ -1285,6 +1285,27 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('approved'),
+  );
+  static const VerificationMeta _mergedIntoMeta = const VerificationMeta(
+    'mergedInto',
+  );
+  @override
+  late final GeneratedColumn<String> mergedInto = GeneratedColumn<String>(
+    'merged_into',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1302,6 +1323,8 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
     state,
     phone,
     notes,
+    status,
+    mergedInto,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1422,6 +1445,18 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('merged_into')) {
+      context.handle(
+        _mergedIntoMeta,
+        mergedInto.isAcceptableOrUnknown(data['merged_into']!, _mergedIntoMeta),
+      );
+    }
     return context;
   }
 
@@ -1491,6 +1526,14 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      mergedInto: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merged_into'],
+      ),
     );
   }
 
@@ -1520,6 +1563,13 @@ class Client extends DataClass implements Insertable<Client> {
   final String? state;
   final String phone;
   final String? notes;
+
+  /// Aprovação pela administradora (esquema 6): `pending`, `approved`,
+  /// `rejected` ou `merged`. Quem decide é o servidor; o aparelho só mostra.
+  final String status;
+
+  /// Cliente mesclado: aponta para o que ficou. Some das listas.
+  final String? mergedInto;
   const Client({
     required this.id,
     required this.createdAt,
@@ -1536,6 +1586,8 @@ class Client extends DataClass implements Insertable<Client> {
     this.state,
     required this.phone,
     this.notes,
+    required this.status,
+    this.mergedInto,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1564,6 +1616,10 @@ class Client extends DataClass implements Insertable<Client> {
     map['phone'] = Variable<String>(phone);
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || mergedInto != null) {
+      map['merged_into'] = Variable<String>(mergedInto);
     }
     return map;
   }
@@ -1595,6 +1651,10 @@ class Client extends DataClass implements Insertable<Client> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      status: Value(status),
+      mergedInto: mergedInto == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mergedInto),
     );
   }
 
@@ -1619,6 +1679,8 @@ class Client extends DataClass implements Insertable<Client> {
       state: serializer.fromJson<String?>(json['state']),
       phone: serializer.fromJson<String>(json['phone']),
       notes: serializer.fromJson<String?>(json['notes']),
+      status: serializer.fromJson<String>(json['status']),
+      mergedInto: serializer.fromJson<String?>(json['mergedInto']),
     );
   }
   @override
@@ -1640,6 +1702,8 @@ class Client extends DataClass implements Insertable<Client> {
       'state': serializer.toJson<String?>(state),
       'phone': serializer.toJson<String>(phone),
       'notes': serializer.toJson<String?>(notes),
+      'status': serializer.toJson<String>(status),
+      'mergedInto': serializer.toJson<String?>(mergedInto),
     };
   }
 
@@ -1659,6 +1723,8 @@ class Client extends DataClass implements Insertable<Client> {
     Value<String?> state = const Value.absent(),
     String? phone,
     Value<String?> notes = const Value.absent(),
+    String? status,
+    Value<String?> mergedInto = const Value.absent(),
   }) => Client(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -1675,6 +1741,8 @@ class Client extends DataClass implements Insertable<Client> {
     state: state.present ? state.value : this.state,
     phone: phone ?? this.phone,
     notes: notes.present ? notes.value : this.notes,
+    status: status ?? this.status,
+    mergedInto: mergedInto.present ? mergedInto.value : this.mergedInto,
   );
   Client copyWithCompanion(ClientsCompanion data) {
     return Client(
@@ -1697,6 +1765,10 @@ class Client extends DataClass implements Insertable<Client> {
       state: data.state.present ? data.state.value : this.state,
       phone: data.phone.present ? data.phone.value : this.phone,
       notes: data.notes.present ? data.notes.value : this.notes,
+      status: data.status.present ? data.status.value : this.status,
+      mergedInto: data.mergedInto.present
+          ? data.mergedInto.value
+          : this.mergedInto,
     );
   }
 
@@ -1717,7 +1789,9 @@ class Client extends DataClass implements Insertable<Client> {
           ..write('city: $city, ')
           ..write('state: $state, ')
           ..write('phone: $phone, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('status: $status, ')
+          ..write('mergedInto: $mergedInto')
           ..write(')'))
         .toString();
   }
@@ -1739,6 +1813,8 @@ class Client extends DataClass implements Insertable<Client> {
     state,
     phone,
     notes,
+    status,
+    mergedInto,
   );
   @override
   bool operator ==(Object other) =>
@@ -1758,7 +1834,9 @@ class Client extends DataClass implements Insertable<Client> {
           other.city == this.city &&
           other.state == this.state &&
           other.phone == this.phone &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.status == this.status &&
+          other.mergedInto == this.mergedInto);
 }
 
 class ClientsCompanion extends UpdateCompanion<Client> {
@@ -1777,6 +1855,8 @@ class ClientsCompanion extends UpdateCompanion<Client> {
   final Value<String?> state;
   final Value<String> phone;
   final Value<String?> notes;
+  final Value<String> status;
+  final Value<String?> mergedInto;
   final Value<int> rowid;
   const ClientsCompanion({
     this.id = const Value.absent(),
@@ -1794,6 +1874,8 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     this.state = const Value.absent(),
     this.phone = const Value.absent(),
     this.notes = const Value.absent(),
+    this.status = const Value.absent(),
+    this.mergedInto = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ClientsCompanion.insert({
@@ -1812,6 +1894,8 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     this.state = const Value.absent(),
     required String phone,
     this.notes = const Value.absent(),
+    this.status = const Value.absent(),
+    this.mergedInto = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : protocol = Value(protocol),
        ownerName = Value(ownerName),
@@ -1836,6 +1920,8 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     Expression<String>? state,
     Expression<String>? phone,
     Expression<String>? notes,
+    Expression<String>? status,
+    Expression<String>? mergedInto,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1854,6 +1940,8 @@ class ClientsCompanion extends UpdateCompanion<Client> {
       if (state != null) 'state': state,
       if (phone != null) 'phone': phone,
       if (notes != null) 'notes': notes,
+      if (status != null) 'status': status,
+      if (mergedInto != null) 'merged_into': mergedInto,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1874,6 +1962,8 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     Value<String?>? state,
     Value<String>? phone,
     Value<String?>? notes,
+    Value<String>? status,
+    Value<String?>? mergedInto,
     Value<int>? rowid,
   }) {
     return ClientsCompanion(
@@ -1892,6 +1982,8 @@ class ClientsCompanion extends UpdateCompanion<Client> {
       state: state ?? this.state,
       phone: phone ?? this.phone,
       notes: notes ?? this.notes,
+      status: status ?? this.status,
+      mergedInto: mergedInto ?? this.mergedInto,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1944,6 +2036,12 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (mergedInto.present) {
+      map['merged_into'] = Variable<String>(mergedInto.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1968,6 +2066,8 @@ class ClientsCompanion extends UpdateCompanion<Client> {
           ..write('state: $state, ')
           ..write('phone: $phone, ')
           ..write('notes: $notes, ')
+          ..write('status: $status, ')
+          ..write('mergedInto: $mergedInto, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4865,6 +4965,973 @@ class SyncStateCompanion extends UpdateCompanion<SyncStateEntry> {
   }
 }
 
+class $SalesRoutesTable extends SalesRoutes
+    with TableInfo<$SalesRoutesTable, RouteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SalesRoutesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: utcNow,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: utcNow,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sellerIdMeta = const VerificationMeta(
+    'sellerId',
+  );
+  @override
+  late final GeneratedColumn<String> sellerId = GeneratedColumn<String>(
+    'seller_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _weekdayMeta = const VerificationMeta(
+    'weekday',
+  );
+  @override
+  late final GeneratedColumn<int> weekday = GeneratedColumn<int>(
+    'weekday',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    sellerId,
+    weekday,
+    name,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'routes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RouteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('seller_id')) {
+      context.handle(
+        _sellerIdMeta,
+        sellerId.isAcceptableOrUnknown(data['seller_id']!, _sellerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sellerIdMeta);
+    }
+    if (data.containsKey('weekday')) {
+      context.handle(
+        _weekdayMeta,
+        weekday.isAcceptableOrUnknown(data['weekday']!, _weekdayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weekdayMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RouteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RouteRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      sellerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}seller_id'],
+      )!,
+      weekday: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weekday'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $SalesRoutesTable createAlias(String alias) {
+    return $SalesRoutesTable(attachedDatabase, alias);
+  }
+}
+
+class RouteRow extends DataClass implements Insertable<RouteRow> {
+  final String id;
+  final DateTime createdAt;
+
+  /// Preenchido na criação; quem altera a linha precisa atualizar.
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String sellerId;
+  final int weekday;
+  final String name;
+  const RouteRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.sellerId,
+    required this.weekday,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['seller_id'] = Variable<String>(sellerId);
+    map['weekday'] = Variable<int>(weekday);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  SalesRoutesCompanion toCompanion(bool nullToAbsent) {
+    return SalesRoutesCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      sellerId: Value(sellerId),
+      weekday: Value(weekday),
+      name: Value(name),
+    );
+  }
+
+  factory RouteRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RouteRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      sellerId: serializer.fromJson<String>(json['sellerId']),
+      weekday: serializer.fromJson<int>(json['weekday']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'sellerId': serializer.toJson<String>(sellerId),
+      'weekday': serializer.toJson<int>(weekday),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  RouteRow copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? sellerId,
+    int? weekday,
+    String? name,
+  }) => RouteRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    sellerId: sellerId ?? this.sellerId,
+    weekday: weekday ?? this.weekday,
+    name: name ?? this.name,
+  );
+  RouteRow copyWithCompanion(SalesRoutesCompanion data) {
+    return RouteRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      sellerId: data.sellerId.present ? data.sellerId.value : this.sellerId,
+      weekday: data.weekday.present ? data.weekday.value : this.weekday,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RouteRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('sellerId: $sellerId, ')
+          ..write('weekday: $weekday, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, createdAt, updatedAt, deletedAt, sellerId, weekday, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RouteRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.sellerId == this.sellerId &&
+          other.weekday == this.weekday &&
+          other.name == this.name);
+}
+
+class SalesRoutesCompanion extends UpdateCompanion<RouteRow> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> sellerId;
+  final Value<int> weekday;
+  final Value<String> name;
+  final Value<int> rowid;
+  const SalesRoutesCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.sellerId = const Value.absent(),
+    this.weekday = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SalesRoutesCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String sellerId,
+    required int weekday,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : sellerId = Value(sellerId),
+       weekday = Value(weekday),
+       name = Value(name);
+  static Insertable<RouteRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? sellerId,
+    Expression<int>? weekday,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (sellerId != null) 'seller_id': sellerId,
+      if (weekday != null) 'weekday': weekday,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SalesRoutesCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? sellerId,
+    Value<int>? weekday,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return SalesRoutesCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      sellerId: sellerId ?? this.sellerId,
+      weekday: weekday ?? this.weekday,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (sellerId.present) {
+      map['seller_id'] = Variable<String>(sellerId.value);
+    }
+    if (weekday.present) {
+      map['weekday'] = Variable<int>(weekday.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SalesRoutesCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('sellerId: $sellerId, ')
+          ..write('weekday: $weekday, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RouteStopsTable extends RouteStops
+    with TableInfo<$RouteStopsTable, RouteStopRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RouteStopsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: utcNow,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: utcNow,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _routeIdMeta = const VerificationMeta(
+    'routeId',
+  );
+  @override
+  late final GeneratedColumn<String> routeId = GeneratedColumn<String>(
+    'route_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES routes (id)',
+    ),
+  );
+  static const VerificationMeta _sellerIdMeta = const VerificationMeta(
+    'sellerId',
+  );
+  @override
+  late final GeneratedColumn<String> sellerId = GeneratedColumn<String>(
+    'seller_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _clientIdMeta = const VerificationMeta(
+    'clientId',
+  );
+  @override
+  late final GeneratedColumn<String> clientId = GeneratedColumn<String>(
+    'client_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES clients (id)',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    routeId,
+    sellerId,
+    clientId,
+    position,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'route_stops';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RouteStopRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('route_id')) {
+      context.handle(
+        _routeIdMeta,
+        routeId.isAcceptableOrUnknown(data['route_id']!, _routeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_routeIdMeta);
+    }
+    if (data.containsKey('seller_id')) {
+      context.handle(
+        _sellerIdMeta,
+        sellerId.isAcceptableOrUnknown(data['seller_id']!, _sellerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sellerIdMeta);
+    }
+    if (data.containsKey('client_id')) {
+      context.handle(
+        _clientIdMeta,
+        clientId.isAcceptableOrUnknown(data['client_id']!, _clientIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_clientIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RouteStopRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RouteStopRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      routeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}route_id'],
+      )!,
+      sellerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}seller_id'],
+      )!,
+      clientId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}client_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $RouteStopsTable createAlias(String alias) {
+    return $RouteStopsTable(attachedDatabase, alias);
+  }
+}
+
+class RouteStopRow extends DataClass implements Insertable<RouteStopRow> {
+  final String id;
+  final DateTime createdAt;
+
+  /// Preenchido na criação; quem altera a linha precisa atualizar.
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String routeId;
+  final String sellerId;
+  final String clientId;
+  final int position;
+  const RouteStopRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.routeId,
+    required this.sellerId,
+    required this.clientId,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['route_id'] = Variable<String>(routeId);
+    map['seller_id'] = Variable<String>(sellerId);
+    map['client_id'] = Variable<String>(clientId);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  RouteStopsCompanion toCompanion(bool nullToAbsent) {
+    return RouteStopsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      routeId: Value(routeId),
+      sellerId: Value(sellerId),
+      clientId: Value(clientId),
+      position: Value(position),
+    );
+  }
+
+  factory RouteStopRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RouteStopRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      routeId: serializer.fromJson<String>(json['routeId']),
+      sellerId: serializer.fromJson<String>(json['sellerId']),
+      clientId: serializer.fromJson<String>(json['clientId']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'routeId': serializer.toJson<String>(routeId),
+      'sellerId': serializer.toJson<String>(sellerId),
+      'clientId': serializer.toJson<String>(clientId),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  RouteStopRow copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? routeId,
+    String? sellerId,
+    String? clientId,
+    int? position,
+  }) => RouteStopRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    routeId: routeId ?? this.routeId,
+    sellerId: sellerId ?? this.sellerId,
+    clientId: clientId ?? this.clientId,
+    position: position ?? this.position,
+  );
+  RouteStopRow copyWithCompanion(RouteStopsCompanion data) {
+    return RouteStopRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      routeId: data.routeId.present ? data.routeId.value : this.routeId,
+      sellerId: data.sellerId.present ? data.sellerId.value : this.sellerId,
+      clientId: data.clientId.present ? data.clientId.value : this.clientId,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RouteStopRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('routeId: $routeId, ')
+          ..write('sellerId: $sellerId, ')
+          ..write('clientId: $clientId, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    routeId,
+    sellerId,
+    clientId,
+    position,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RouteStopRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.routeId == this.routeId &&
+          other.sellerId == this.sellerId &&
+          other.clientId == this.clientId &&
+          other.position == this.position);
+}
+
+class RouteStopsCompanion extends UpdateCompanion<RouteStopRow> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> routeId;
+  final Value<String> sellerId;
+  final Value<String> clientId;
+  final Value<int> position;
+  final Value<int> rowid;
+  const RouteStopsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.routeId = const Value.absent(),
+    this.sellerId = const Value.absent(),
+    this.clientId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RouteStopsCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String routeId,
+    required String sellerId,
+    required String clientId,
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : routeId = Value(routeId),
+       sellerId = Value(sellerId),
+       clientId = Value(clientId),
+       position = Value(position);
+  static Insertable<RouteStopRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? routeId,
+    Expression<String>? sellerId,
+    Expression<String>? clientId,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (routeId != null) 'route_id': routeId,
+      if (sellerId != null) 'seller_id': sellerId,
+      if (clientId != null) 'client_id': clientId,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RouteStopsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? routeId,
+    Value<String>? sellerId,
+    Value<String>? clientId,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return RouteStopsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      routeId: routeId ?? this.routeId,
+      sellerId: sellerId ?? this.sellerId,
+      clientId: clientId ?? this.clientId,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (routeId.present) {
+      map['route_id'] = Variable<String>(routeId.value);
+    }
+    if (sellerId.present) {
+      map['seller_id'] = Variable<String>(sellerId.value);
+    }
+    if (clientId.present) {
+      map['client_id'] = Variable<String>(clientId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RouteStopsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('routeId: $routeId, ')
+          ..write('sellerId: $sellerId, ')
+          ..write('clientId: $clientId, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4877,6 +5944,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $CountersTable counters = $CountersTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
+  late final $SalesRoutesTable salesRoutes = $SalesRoutesTable(this);
+  late final $RouteStopsTable routeStops = $RouteStopsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4891,6 +5960,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     outbox,
     counters,
     syncState,
+    salesRoutes,
+    routeStops,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -5775,6 +6846,8 @@ typedef $$ClientsTableCreateCompanionBuilder = ClientsCompanion Function({
   Value<String?> state,
   required String phone,
   Value<String?> notes,
+  Value<String> status,
+  Value<String?> mergedInto,
   Value<int> rowid,
 });
 typedef $$ClientsTableUpdateCompanionBuilder = ClientsCompanion Function({
@@ -5793,6 +6866,8 @@ typedef $$ClientsTableUpdateCompanionBuilder = ClientsCompanion Function({
   Value<String?> state,
   Value<String> phone,
   Value<String?> notes,
+  Value<String> status,
+  Value<String?> mergedInto,
   Value<int> rowid,
 });
 
@@ -5814,6 +6889,24 @@ final class $$ClientsTableReferences
     ).filter((f) => f.clientId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_ordersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RouteStopsTable, List<RouteStopRow>>
+  _routeStopsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.routeStops,
+    aliasName: 'clients__id__route_stops__client_id',
+  );
+
+  $$RouteStopsTableProcessedTableManager get routeStopsRefs {
+    final manager = $$RouteStopsTableTableManager(
+      $_db,
+      $_db.routeStops,
+    ).filter((f) => f.clientId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_routeStopsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -5904,6 +6997,16 @@ class $$ClientsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mergedInto => $composableBuilder(
+    column: $table.mergedInto,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> ordersRefs(
     Expression<bool> Function($$OrdersTableFilterComposer f) f,
   ) {
@@ -5920,6 +7023,31 @@ class $$ClientsTableFilterComposer
           }) => $$OrdersTableFilterComposer(
             $db: $db,
             $table: $db.orders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> routeStopsRefs(
+    Expression<bool> Function($$RouteStopsTableFilterComposer f) f,
+  ) {
+    final $$RouteStopsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.routeStops,
+      getReferencedColumn: (t) => t.clientId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RouteStopsTableFilterComposer(
+            $db: $db,
+            $table: $db.routeStops,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6013,6 +7141,16 @@ class $$ClientsTableOrderingComposer
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mergedInto => $composableBuilder(
+    column: $table.mergedInto,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ClientsTableAnnotationComposer
@@ -6073,6 +7211,14 @@ class $$ClientsTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get mergedInto => $composableBuilder(
+    column: $table.mergedInto,
+    builder: (column) => column,
+  );
+
   Expression<T> ordersRefs<T extends Object>(
     Expression<T> Function($$OrdersTableAnnotationComposer a) f,
   ) {
@@ -6097,6 +7243,31 @@ class $$ClientsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> routeStopsRefs<T extends Object>(
+    Expression<T> Function($$RouteStopsTableAnnotationComposer a) f,
+  ) {
+    final $$RouteStopsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.routeStops,
+      getReferencedColumn: (t) => t.clientId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RouteStopsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.routeStops,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ClientsTableTableManager
@@ -6112,7 +7283,7 @@ class $$ClientsTableTableManager
           $$ClientsTableUpdateCompanionBuilder,
           (Client, $$ClientsTableReferences),
           Client,
-          PrefetchHooks Function({bool ordersRefs})
+          PrefetchHooks Function({bool ordersRefs, bool routeStopsRefs})
         > {
   $$ClientsTableTableManager(_$AppDatabase db, $ClientsTable table)
     : super(
@@ -6142,6 +7313,8 @@ class $$ClientsTableTableManager
                 Value<String?> state = const Value.absent(),
                 Value<String> phone = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> mergedInto = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClientsCompanion(
                 id: id,
@@ -6159,6 +7332,8 @@ class $$ClientsTableTableManager
                 state: state,
                 phone: phone,
                 notes: notes,
+                status: status,
+                mergedInto: mergedInto,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6178,6 +7353,8 @@ class $$ClientsTableTableManager
                 Value<String?> state = const Value.absent(),
                 required String phone,
                 Value<String?> notes = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> mergedInto = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClientsCompanion.insert(
                 id: id,
@@ -6195,6 +7372,8 @@ class $$ClientsTableTableManager
                 state: state,
                 phone: phone,
                 notes: notes,
+                status: status,
+                mergedInto: mergedInto,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6205,33 +7384,61 @@ class $$ClientsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({ordersRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (ordersRefs) db.orders],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (ordersRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Client,
-                      $ClientsTable,
-                      Order,
-                      $OrdersTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ClientsTableReferences
-                          ._ordersRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$ClientsTableReferences(db, table, p0).ordersRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'client_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({ordersRefs = false, routeStopsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (ordersRefs) db.orders,
+                    if (routeStopsRefs) db.routeStops,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (ordersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Client,
+                          $ClientsTable,
+                          Order,
+                          $OrdersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ClientsTableReferences
+                              ._ordersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ClientsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).ordersRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'client_id',
+                          typedResults: items,
+                        ),
+                      if (routeStopsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Client,
+                          $ClientsTable,
+                          RouteStopRow,
+                          $RouteStopsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ClientsTableReferences
+                              ._routeStopsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ClientsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).routeStopsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'client_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -6248,7 +7455,7 @@ typedef $$ClientsTableProcessedTableManager =
       $$ClientsTableUpdateCompanionBuilder,
       (Client, $$ClientsTableReferences),
       Client,
-      PrefetchHooks Function({bool ordersRefs})
+      PrefetchHooks Function({bool ordersRefs, bool routeStopsRefs})
     >;
 typedef $$OrdersTableCreateCompanionBuilder = OrdersCompanion Function({
   Value<String> id,
@@ -8115,6 +9322,800 @@ typedef $$SyncStateTableProcessedTableManager =
       SyncStateEntry,
       PrefetchHooks Function()
     >;
+typedef $$SalesRoutesTableCreateCompanionBuilder =
+    SalesRoutesCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      required String sellerId,
+      required int weekday,
+      required String name,
+      Value<int> rowid,
+    });
+typedef $$SalesRoutesTableUpdateCompanionBuilder =
+    SalesRoutesCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> sellerId,
+      Value<int> weekday,
+      Value<String> name,
+      Value<int> rowid,
+    });
+
+final class $$SalesRoutesTableReferences
+    extends BaseReferences<_$AppDatabase, $SalesRoutesTable, RouteRow> {
+  $$SalesRoutesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$RouteStopsTable, List<RouteStopRow>>
+  _routeStopsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.routeStops,
+    aliasName: 'routes__id__route_stops__route_id',
+  );
+
+  $$RouteStopsTableProcessedTableManager get routeStopsRefs {
+    final manager = $$RouteStopsTableTableManager(
+      $_db,
+      $_db.routeStops,
+    ).filter((f) => f.routeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_routeStopsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SalesRoutesTableFilterComposer
+    extends Composer<_$AppDatabase, $SalesRoutesTable> {
+  $$SalesRoutesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sellerId => $composableBuilder(
+    column: $table.sellerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weekday => $composableBuilder(
+    column: $table.weekday,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> routeStopsRefs(
+    Expression<bool> Function($$RouteStopsTableFilterComposer f) f,
+  ) {
+    final $$RouteStopsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.routeStops,
+      getReferencedColumn: (t) => t.routeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RouteStopsTableFilterComposer(
+            $db: $db,
+            $table: $db.routeStops,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SalesRoutesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SalesRoutesTable> {
+  $$SalesRoutesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sellerId => $composableBuilder(
+    column: $table.sellerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weekday => $composableBuilder(
+    column: $table.weekday,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SalesRoutesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SalesRoutesTable> {
+  $$SalesRoutesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get sellerId =>
+      $composableBuilder(column: $table.sellerId, builder: (column) => column);
+
+  GeneratedColumn<int> get weekday =>
+      $composableBuilder(column: $table.weekday, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  Expression<T> routeStopsRefs<T extends Object>(
+    Expression<T> Function($$RouteStopsTableAnnotationComposer a) f,
+  ) {
+    final $$RouteStopsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.routeStops,
+      getReferencedColumn: (t) => t.routeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RouteStopsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.routeStops,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SalesRoutesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SalesRoutesTable,
+          RouteRow,
+          $$SalesRoutesTableFilterComposer,
+          $$SalesRoutesTableOrderingComposer,
+          $$SalesRoutesTableAnnotationComposer,
+          $$SalesRoutesTableCreateCompanionBuilder,
+          $$SalesRoutesTableUpdateCompanionBuilder,
+          (RouteRow, $$SalesRoutesTableReferences),
+          RouteRow,
+          PrefetchHooks Function({bool routeStopsRefs})
+        > {
+  $$SalesRoutesTableTableManager(_$AppDatabase db, $SalesRoutesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SalesRoutesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SalesRoutesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SalesRoutesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> sellerId = const Value.absent(),
+                Value<int> weekday = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SalesRoutesCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                sellerId: sellerId,
+                weekday: weekday,
+                name: name,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String sellerId,
+                required int weekday,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => SalesRoutesCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                sellerId: sellerId,
+                weekday: weekday,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SalesRoutesTable, RouteRow>(table),
+                  $$SalesRoutesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({routeStopsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (routeStopsRefs) db.routeStops],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (routeStopsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      RouteRow,
+                      $SalesRoutesTable,
+                      RouteStopRow,
+                      $RouteStopsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$SalesRoutesTableReferences
+                          ._routeStopsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$SalesRoutesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).routeStopsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'route_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SalesRoutesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SalesRoutesTable,
+      RouteRow,
+      $$SalesRoutesTableFilterComposer,
+      $$SalesRoutesTableOrderingComposer,
+      $$SalesRoutesTableAnnotationComposer,
+      $$SalesRoutesTableCreateCompanionBuilder,
+      $$SalesRoutesTableUpdateCompanionBuilder,
+      (RouteRow, $$SalesRoutesTableReferences),
+      RouteRow,
+      PrefetchHooks Function({bool routeStopsRefs})
+    >;
+typedef $$RouteStopsTableCreateCompanionBuilder = RouteStopsCompanion Function({
+  Value<String> id,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  required String routeId,
+  required String sellerId,
+  required String clientId,
+  required int position,
+  Value<int> rowid,
+});
+typedef $$RouteStopsTableUpdateCompanionBuilder = RouteStopsCompanion Function({
+  Value<String> id,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<String> routeId,
+  Value<String> sellerId,
+  Value<String> clientId,
+  Value<int> position,
+  Value<int> rowid,
+});
+
+final class $$RouteStopsTableReferences
+    extends BaseReferences<_$AppDatabase, $RouteStopsTable, RouteStopRow> {
+  $$RouteStopsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SalesRoutesTable _routeIdTable(_$AppDatabase db) =>
+      db.salesRoutes.createAlias('route_stops__route_id__routes__id');
+
+  $$SalesRoutesTableProcessedTableManager get routeId {
+    final $_column = $_itemColumn<String>('route_id')!;
+
+    final manager = $$SalesRoutesTableTableManager(
+      $_db,
+      $_db.salesRoutes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_routeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ClientsTable _clientIdTable(_$AppDatabase db) =>
+      db.clients.createAlias('route_stops__client_id__clients__id');
+
+  $$ClientsTableProcessedTableManager get clientId {
+    final $_column = $_itemColumn<String>('client_id')!;
+
+    final manager = $$ClientsTableTableManager(
+      $_db,
+      $_db.clients,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_clientIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RouteStopsTableFilterComposer
+    extends Composer<_$AppDatabase, $RouteStopsTable> {
+  $$RouteStopsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sellerId => $composableBuilder(
+    column: $table.sellerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SalesRoutesTableFilterComposer get routeId {
+    final $$SalesRoutesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.routeId,
+      referencedTable: $db.salesRoutes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SalesRoutesTableFilterComposer(
+            $db: $db,
+            $table: $db.salesRoutes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ClientsTableFilterComposer get clientId {
+    final $$ClientsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clientId,
+      referencedTable: $db.clients,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClientsTableFilterComposer(
+            $db: $db,
+            $table: $db.clients,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RouteStopsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RouteStopsTable> {
+  $$RouteStopsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sellerId => $composableBuilder(
+    column: $table.sellerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SalesRoutesTableOrderingComposer get routeId {
+    final $$SalesRoutesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.routeId,
+      referencedTable: $db.salesRoutes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SalesRoutesTableOrderingComposer(
+            $db: $db,
+            $table: $db.salesRoutes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ClientsTableOrderingComposer get clientId {
+    final $$ClientsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clientId,
+      referencedTable: $db.clients,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClientsTableOrderingComposer(
+            $db: $db,
+            $table: $db.clients,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RouteStopsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RouteStopsTable> {
+  $$RouteStopsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get sellerId =>
+      $composableBuilder(column: $table.sellerId, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  $$SalesRoutesTableAnnotationComposer get routeId {
+    final $$SalesRoutesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.routeId,
+      referencedTable: $db.salesRoutes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SalesRoutesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.salesRoutes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ClientsTableAnnotationComposer get clientId {
+    final $$ClientsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clientId,
+      referencedTable: $db.clients,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClientsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.clients,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RouteStopsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RouteStopsTable,
+          RouteStopRow,
+          $$RouteStopsTableFilterComposer,
+          $$RouteStopsTableOrderingComposer,
+          $$RouteStopsTableAnnotationComposer,
+          $$RouteStopsTableCreateCompanionBuilder,
+          $$RouteStopsTableUpdateCompanionBuilder,
+          (RouteStopRow, $$RouteStopsTableReferences),
+          RouteStopRow,
+          PrefetchHooks Function({bool routeId, bool clientId})
+        > {
+  $$RouteStopsTableTableManager(_$AppDatabase db, $RouteStopsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RouteStopsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RouteStopsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RouteStopsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> routeId = const Value.absent(),
+                Value<String> sellerId = const Value.absent(),
+                Value<String> clientId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RouteStopsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                routeId: routeId,
+                sellerId: sellerId,
+                clientId: clientId,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String routeId,
+                required String sellerId,
+                required String clientId,
+                required int position,
+                Value<int> rowid = const Value.absent(),
+              }) => RouteStopsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                routeId: routeId,
+                sellerId: sellerId,
+                clientId: clientId,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RouteStopsTable, RouteStopRow>(table),
+                  $$RouteStopsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({routeId = false, clientId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (routeId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.routeId,
+                        referencedTable: $$RouteStopsTableReferences
+                            ._routeIdTable(db),
+                        referencedColumn: $$RouteStopsTableReferences
+                            ._routeIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (clientId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.clientId,
+                        referencedTable: $$RouteStopsTableReferences
+                            ._clientIdTable(db),
+                        referencedColumn: $$RouteStopsTableReferences
+                            ._clientIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RouteStopsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RouteStopsTable,
+      RouteStopRow,
+      $$RouteStopsTableFilterComposer,
+      $$RouteStopsTableOrderingComposer,
+      $$RouteStopsTableAnnotationComposer,
+      $$RouteStopsTableCreateCompanionBuilder,
+      $$RouteStopsTableUpdateCompanionBuilder,
+      (RouteStopRow, $$RouteStopsTableReferences),
+      RouteStopRow,
+      PrefetchHooks Function({bool routeId, bool clientId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -8137,4 +10138,8 @@ class $AppDatabaseManager {
       $$CountersTableTableManager(_db, _db.counters);
   $$SyncStateTableTableManager get syncState =>
       $$SyncStateTableTableManager(_db, _db.syncState);
+  $$SalesRoutesTableTableManager get salesRoutes =>
+      $$SalesRoutesTableTableManager(_db, _db.salesRoutes);
+  $$RouteStopsTableTableManager get routeStops =>
+      $$RouteStopsTableTableManager(_db, _db.routeStops);
 }

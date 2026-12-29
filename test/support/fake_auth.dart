@@ -14,6 +14,7 @@ class FakeAccount {
     this.role = 'seller',
     this.lastOrderNumber = 0,
     this.lastClientProtocol = 0,
+    this.active = true,
   });
 
   final String id;
@@ -23,6 +24,7 @@ class FakeAccount {
   final String role;
   final int lastOrderNumber;
   final int lastClientProtocol;
+  final bool active;
 }
 
 const seller = FakeAccount(
@@ -81,7 +83,12 @@ class FakeAuthGateway implements AuthGateway {
   Future<Profile> myProfile() async {
     _checkOnline();
     final account = current!;
-    return Profile(id: account.id, name: account.name, role: account.role);
+    return Profile(
+      id: account.id,
+      name: account.name,
+      role: account.role,
+      active: account.active,
+    );
   }
 
   @override
@@ -112,6 +119,13 @@ class FakeAuthGateway implements AuthGateway {
 
 /// Deixa o aparelho como depois do login de [account].
 Future<void> signInLocally(AppDatabase db, [FakeAccount account = seller]) {
+  if (account.role == 'admin') {
+    return db.startAdminSession(
+      userId: account.id,
+      name: account.name,
+      email: account.email,
+    );
+  }
   return db.claimDeviceData(
     userId: account.id,
     name: account.name,

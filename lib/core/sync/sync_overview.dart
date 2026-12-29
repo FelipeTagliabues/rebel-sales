@@ -21,6 +21,8 @@ class SyncOverview {
     this.permanent = 0,
     this.lastSyncAt,
     this.downloadError,
+    this.sendableOrders = 0,
+    this.autoSend = true,
   });
 
   /// Na fila, sem erro.
@@ -37,6 +39,15 @@ class SyncOverview {
 
   final DateTime? lastSyncAt;
   final String? downloadError;
+
+  /// Pedidos na fila que ainda podem ser enviados (sem erro permanente).
+  final int sendableOrders;
+
+  /// Envio automático ligado neste aparelho.
+  final bool autoSend;
+
+  /// Registros que o botão "Enviar pedidos pendentes" pode mandar agora.
+  int get sendable => waiting + retrying;
 
   int get total => waiting + sending + retrying + permanent;
   int get withError => retrying + permanent;
@@ -60,7 +71,7 @@ final syncOverviewProvider = Provider<SyncOverview>((ref) {
     for (final s in ref.watch(_stateRowsProvider).value ?? const [])
       s.key: s.value,
   };
-  var waiting = 0, sending = 0, retrying = 0, permanent = 0;
+  var waiting = 0, sending = 0, retrying = 0, permanent = 0, orders = 0;
   for (final row in rows.where(_isRecord)) {
     if (row.sendingSince != null) {
       sending++;
@@ -71,6 +82,9 @@ final syncOverviewProvider = Provider<SyncOverview>((ref) {
     } else {
       waiting++;
     }
+    if (row.entity == 'orders' && !row.permanent && row.sendingSince == null) {
+      orders++;
+    }
   }
   final last = state[StateKeys.lastSyncAt];
   return SyncOverview(
@@ -80,10 +94,12 @@ final syncOverviewProvider = Provider<SyncOverview>((ref) {
     permanent: permanent,
     lastSyncAt: last == null ? null : DateTime.tryParse(last),
     downloadError: state[downloadErrorKey],
+    sendableOrders: orders,
+    autoSend: !state.containsKey(StateKeys.autoSendOff),
   );
 });
 
-bool _isRecord(OutboxEntry e) => e.entity == 'clients' || e.entity == 'orders';
+bool _isRecord(OutboxEntry e) => recordEntities.contains(e.entity);
 
 /// Um registro com problema no envio, para a tela de detalhes.
 class SyncIssue {
@@ -135,6 +151,13 @@ Future<List<SyncIssue>> describeSyncIssues(AppDatabase db) async {
     if (row.entity == 'clients') {
       title = 'Cliente ${payload['business_name']}';
       route = Routes.editClient(row.recordId);
+    } else if (row.entity == 'routes') {
+      title = 'Rota ${payload['name']}';
+      route = Routes.route;
+    } else if (row.entity == 'route_stops') {
+      title =
+          'Rota: parada de ${await clientName(payload['client_id'] as String)}';
+      route = Routes.route;
     } else {
       final clientId = payload['client_id'] as String;
       final name = await clientName(clientId);

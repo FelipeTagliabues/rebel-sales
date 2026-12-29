@@ -10,6 +10,7 @@ import '../../features/orders/domain/order_stats.dart';
 import '../../features/orders/domain/order_summary.dart';
 import '../../features/orders/ui/order_card.dart';
 import '../../features/orders/ui/sync_status.dart';
+import '../../features/routes/ui/today_route_card.dart';
 import '../format.dart';
 import '../router.dart';
 import '../theme/app_tokens.dart';
@@ -56,6 +57,11 @@ class HomeScreen extends ConsumerWidget {
             ),
             onPressed: ref.read(themeModeProvider.notifier).toggle,
           ),
+          IconButton(
+            tooltip: 'Minha rota',
+            icon: const Icon(Icons.route_outlined),
+            onPressed: () => context.push(Routes.route),
+          ),
           const AccountMenuButton(),
         ],
       ),
@@ -84,6 +90,7 @@ class HomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
             const SyncCard(),
+            const TodayRouteCard(),
             if (draft != null) ...[
               const SectionHeader('Em andamento'),
               _DraftCard(

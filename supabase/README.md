@@ -15,6 +15,17 @@ Nunca coloque aqui (nem em nenhum outro lugar do repositório) a chave secreta (
 | `setup/seed_catalog.sql` | Catálogo fictício, com os mesmos ids do app | Opcional, até chegar o catálogo real |
 | `tests/access_test.sql` | Testes das regras de acesso | Depois de tudo acima, e a cada mudança de regra |
 | `reset_test_data.sql` | Apaga pedidos, itens e clientes | Depois dos envios de teste, antes do uso real |
+| `migrations/0004_profiles_admin.sql` | Perfil ativo/desativado, foto e e-mail no perfil; funções `set_my_avatar` e `admin_update_seller` | M5, uma vez, depois do 0003 |
+| `migrations/0005_clients_approval.sql` | Status do cliente (pendente, aprovado, recusado, mesclado), protocolo `A-` da administradora, pedido só com cliente do mesmo vendedor | M5, depois do 0004 |
+| `migrations/0006_routes.sql` | Rotas por dia da semana, paradas e histórico (por gatilho) | M5, depois do 0005 |
+| `migrations/0007_goals.sql` | Metas por vendedor | M5, depois do 0006 |
+| `migrations/0008_admin_functions.sql` | `admin_save_order` (edição do pedido) e `merge_clients` | M5, depois do 0007 |
+| `migrations/0009_avatars.sql` | Bucket `avatars` e regras de acesso às fotos | M5, depois do 0008 |
+| `setup/new_seller.sql` | Plano B: perfil de um vendedor criado à mão no painel | Só se não usar a Edge Function |
+| `functions/create-seller/index.ts` | Edge Function: a administradora cadastra vendedor pelo app | Publicar pelo painel (ver abaixo) |
+| `tests/admin_test.sql` | Testes do M5 (aprovação, rotas, histórico, metas, desativação, fotos) | Depois de 0004 a 0009 |
+| `dev/seed_demo_routes.sql` | Dados FICTÍCIOS: 20 clientes, 5 rotas (seg a sex) e metas de um vendedor | Opcional, para testar |
+| `dev/remove_demo_routes.sql` | Remove só os fictícios | Quando não quiser mais os fictícios |
 
 Mudança futura no banco entra como um arquivo novo em `migrations/` (`0004_...`), nunca editando um já rodado.
 
@@ -51,3 +62,41 @@ Os dados de teste que já estão no celular **não sobem**: antes do primeiro lo
 2. Conferido o envio, rode `reset_test_data.sql`, trocando `'nao'` por `'sim'` na cópia colada. Ele apaga todos os pedidos, itens e clientes (perfis, usuários e catálogo ficam).
 3. Limpe os dados do app no aparelho usado no teste.
 4. Só então o vendedor real faz login.
+
+## M5: administradora, rotas, metas e fotos
+
+Rode no SQL Editor, nesta ordem, colando cada arquivo inteiro. Cada um deve terminar com "Success" (os de `setup/` e `dev/` mostram uma tabela).
+
+1. `migrations/0004_profiles_admin.sql`
+2. `migrations/0005_clients_approval.sql`
+3. `migrations/0006_routes.sql`
+4. `migrations/0007_goals.sql`
+5. `migrations/0008_admin_functions.sql`
+6. `migrations/0009_avatars.sql`
+7. `setup/profiles.sql` de novo (agora grava também o e-mail no perfil; troque os e-mails só na cópia colada).
+8. `tests/access_test.sql` e `tests/admin_test.sql`: todas as linhas com `ok = true`.
+9. Opcional: `dev/seed_demo_routes.sql` (troque o e-mail do vendedor na cópia colada).
+
+### Publicar a Edge Function `create-seller`
+
+A chave `service_role` fica só no servidor: o Supabase a injeta na função como variável de ambiente. Você não copia a chave para lugar nenhum.
+
+1. No painel: **Edge Functions > Deploy a new function > Via Editor**.
+2. Nome: `create-seller` (exatamente assim; o app chama por esse nome).
+3. Apague o exemplo e cole o conteúdo de `functions/create-seller/index.ts`. Clique em **Deploy**.
+4. Em **Details** da função, deixe **Verify JWT** ligado (a função também confere o JWT por conta própria).
+5. Teste: entre no app como administradora, vá em **Equipe > Novo vendedor** e cadastre um vendedor de teste. Ele aparece na lista; em Authentication > Users o usuário aparece já confirmado.
+
+Erros comuns: 403 = quem chamou não é administradora ativa; 409 = e-mail já cadastrado; "Function not found" = nome diferente de `create-seller`.
+
+**Plano B (sem a função):** crie o usuário em Authentication > Users > Add user (marque *Auto Confirm User*) e rode `setup/new_seller.sql` com o e-mail e o nome dele.
+
+### Regras novas
+
+- **Perfil desativado** (`active = false`, pela tela Equipe): o usuário não lê nem grava nada; o login avisa que a conta está desativada. Nada é apagado; reativar devolve o acesso.
+- **Cliente do vendedor** nasce `pending` e a venda segue normalmente. A administradora aprova, recusa (o cliente e os pedidos ficam, marcados) ou mescla com outro do mesmo vendedor (pedidos e paradas vão para o destino; a origem fica `merged`). O vendedor não muda o status.
+- **Cliente da administradora** nasce aprovado, com protocolo `A-0001` (sequência do servidor). O vendedor usa `C-0001`; os fictícios, `D-0001`.
+- **Pedido e parada de rota** só com cliente do mesmo vendedor.
+- **Rotas:** o vendedor cria e ajusta a própria (incluir, tirar, mover, renomear); só a administradora exclui. Todo ajuste vira uma linha em `route_changes`, escrita por gatilho (quem, a hora do aparelho, de onde e para onde); o app não grava no histórico.
+- **Metas:** só a administradora grava; o vendedor lê a própria.
+- **Fotos:** bucket privado `avatars`; cada um grava só em `<seu id>/...`; quem tem perfil ativo lê.

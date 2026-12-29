@@ -29,11 +29,14 @@ class SyncTableSpec {
   beforeApply;
 }
 
-/// Ordem de download: categorias e produtos, clientes, pedidos e itens.
+/// Ordem de download: categorias e produtos, clientes, rotas e paradas,
+/// pedidos e itens.
 final downloadTables = <SyncTableSpec>[
   SyncTableSpec('categories', (db) => db.categories),
   SyncTableSpec('products', (db) => db.products),
   SyncTableSpec('clients', (db) => db.clients, sellerScoped: true),
+  SyncTableSpec('routes', (db) => db.salesRoutes, sellerScoped: true),
+  SyncTableSpec('route_stops', (db) => db.routeStops, sellerScoped: true),
   SyncTableSpec(
     'orders',
     (db) => db.orders,

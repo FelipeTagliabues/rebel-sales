@@ -47,4 +47,31 @@ void main() {
     expect(stats.totalCents, 149 * 12 * 3);
     expect(stats.pendingCount, 4);
   });
+
+  test('atendidos hoje: clientes com pedido não cancelado no dia', () async {
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    await seedCatalog(db);
+    final clients = ClientRepository(db);
+    final served = await clients.create(clientInput);
+    final cancelledOnly = await clients.create(clientInput);
+    final water = (await db.select(db.products).get()).first;
+    final repository = OrderRepository(db);
+    OrderDraft draft(String clientId) => OrderDraft(
+      clientId: clientId,
+      lines: [OrderLine.fromProduct(water, quantity: 1)],
+    );
+
+    await repository.create(draft(served.id));
+    await repository.create(draft(served.id));
+    final cancelled = await repository.create(draft(cancelledOnly.id));
+    await repository.cancel(cancelled.id);
+
+    final orders = await repository.watchAll().first;
+    expect(servedClientIds(orders, DateTime.now()), {served.id});
+    expect(
+      servedClientIds(orders, DateTime.now().add(const Duration(days: 1))),
+      isEmpty,
+    );
+  });
 }

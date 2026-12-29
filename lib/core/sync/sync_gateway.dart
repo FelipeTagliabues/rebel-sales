@@ -13,8 +13,9 @@ enum SubmitOutcome {
 /// Conversa com o servidor no envio. Qualquer erro de requisição sobe como
 /// exceção; quem classifica é `classifySendError`.
 abstract interface class SyncGateway {
-  /// Grava o cliente pelo id (upsert): reenviar nunca duplica.
-  Future<void> upsertClient(Map<String, Object?> row);
+  /// Grava a linha de [table] pelo id (upsert): reenviar nunca duplica.
+  /// Usado para clientes, rotas e paradas de rota.
+  Future<void> upsertRow(String table, Map<String, Object?> row);
 
   /// Envia o pedido com todos os itens numa única chamada, tudo ou nada.
   Future<SubmitOutcome> submitOrder(
@@ -47,7 +48,7 @@ class UnconfiguredSyncGateway implements SyncGateway {
   const UnconfiguredSyncGateway();
 
   @override
-  Future<void> upsertClient(Map<String, Object?> row) =>
+  Future<void> upsertRow(String table, Map<String, Object?> row) =>
       Future.error(StateError('Servidor não configurado.'));
 
   @override
@@ -82,11 +83,8 @@ class SupabaseSyncGateway implements SyncGateway {
   static const _timeout = Duration(seconds: 30);
 
   @override
-  Future<void> upsertClient(Map<String, Object?> row) async {
-    await _client
-        .from('clients')
-        .upsert(row, onConflict: 'id')
-        .timeout(_timeout);
+  Future<void> upsertRow(String table, Map<String, Object?> row) async {
+    await _client.from(table).upsert(row, onConflict: 'id').timeout(_timeout);
   }
 
   @override

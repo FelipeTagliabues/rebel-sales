@@ -2,7 +2,8 @@
 enum AuthFailureKind {
   invalidCredentials,
   offline,
-  notSeller,
+  noProfile,
+  inactive,
   notConfigured,
   unknown,
 }
@@ -20,9 +21,10 @@ class AuthFailure implements Exception {
     AuthFailureKind.invalidCredentials => 'E-mail ou senha incorretos.',
     AuthFailureKind.offline =>
       'Sem conexão com o servidor. Confira a internet e tente de novo.',
-    AuthFailureKind.notSeller =>
-      'Esta conta não tem perfil de vendedor. A administradora usa o app '
-          'dela.',
+    AuthFailureKind.noProfile =>
+      'Esta conta ainda não tem perfil no app. Fale com a administradora.',
+    AuthFailureKind.inactive =>
+      'Esta conta está desativada. Fale com a administradora.',
     AuthFailureKind.notConfigured =>
       'O app foi instalado sem a configuração do servidor. Gere o app com '
           '--dart-define-from-file=config/supabase.json.',
@@ -35,7 +37,13 @@ class AuthFailure implements Exception {
 
 /// Perfil do usuário no servidor (tabela `profiles`).
 class Profile {
-  const Profile({required this.id, required this.name, required this.role});
+  const Profile({
+    required this.id,
+    required this.name,
+    required this.role,
+    this.active = true,
+    this.avatarPath,
+  });
 
   final String id;
   final String name;
@@ -43,7 +51,14 @@ class Profile {
   /// `seller` ou `admin`.
   final String role;
 
+  /// false: desativado pela administradora; não entra.
+  final bool active;
+
+  /// Foto no Storage (`<id>/avatar.jpg`), ou null.
+  final String? avatarPath;
+
   bool get isSeller => role == 'seller';
+  bool get isAdmin => role == 'admin';
 }
 
 /// Maiores números já usados pelo vendedor no servidor (`my_counters`).
